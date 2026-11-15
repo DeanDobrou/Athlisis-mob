@@ -3,8 +3,10 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
+import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { loadSchedule, refreshSchedule, useRole } from "@/lib/schedule";
 import { loadSession, useSession } from "@/lib/session";
 import { useColors, useNavigationTheme } from "@/lib/theme";
 
@@ -14,10 +16,22 @@ export default function RootLayout() {
   const session = useSession();
   const theme = useNavigationTheme();
   const colors = useColors();
+  const role = useRole();
+  const signedIn = session.status === "signedIn";
 
   useEffect(() => {
     void loadSession();
   }, []);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    void loadSchedule();
+    // Coming back to the app re-reads the role too, so an admin made a member switches apps.
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") void refreshSchedule();
+    });
+    return () => subscription.remove();
+  }, [signedIn]);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.groupedBackground);
@@ -29,11 +43,23 @@ export default function RootLayout() {
 
   if (session.status === "loading") return null;
 
+  // Signed in, the role comes with the first sync.
+  if (signedIn && !role) {
+    return (
+      <View style={[styles.waiting, { backgroundColor: colors.groupedBackground }]}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
   return (
     <KeyboardProvider>
       <ThemeProvider value={theme}>
         <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={session.status === "signedIn"}>
+          <Stack.Protected guard={signedIn && role === "admin"}>
+            <Stack.Screen name="(admin)" />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn && role === "member"}>
             <Stack.Screen name="(tabs)" />
           </Stack.Protected>
           <Stack.Protected guard={session.status === "signedOut"}>
@@ -49,3 +75,7 @@ export default function RootLayout() {
     </KeyboardProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  waiting: { flex: 1, alignItems: "center", justifyContent: "center" },
+});

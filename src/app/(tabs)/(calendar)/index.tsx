@@ -1,9 +1,8 @@
 import { usePathname, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  AppState,
   FlatList,
   PixelRatio,
   Pressable,
@@ -41,7 +40,7 @@ import {
   weekStart,
   weekTitle,
 } from "@/lib/dates";
-import { loadSchedule, refreshSchedule, useSchedule } from "@/lib/schedule";
+import { refreshSchedule, useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 type Mode = "week" | "month";
@@ -133,14 +132,6 @@ export default function CalendarScreen() {
   const [heights, setHeights] = useState<Record<string, number>>({});
   const measure = useCallback((key: string, height: number) => {
     setHeights((all) => (all[key] === height ? all : { ...all, [key]: height }));
-  }, []);
-
-  useEffect(() => {
-    void loadSchedule();
-    const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") void refreshSchedule();
-    });
-    return () => subscription.remove();
   }, []);
 
   /** The day a page selects: today on today's page, otherwise its first training day. */

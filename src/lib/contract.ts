@@ -53,6 +53,8 @@ export type Profile = {
   last_name: string;
   phone: string | null;
   date_of_birth: string | null;
+  /** lib/members.ts Role. */
+  role: "member" | "admin";
 };
 
 /** GET /api/sync. An older server leaves memberships and profile out. */

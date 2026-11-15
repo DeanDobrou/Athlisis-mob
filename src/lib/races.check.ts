@@ -5,7 +5,7 @@
 // in exactly the order that causes it.
 import { api } from "@/lib/api";
 import type { MemberClass } from "@/lib/contract";
-import { bookClass, refreshSchedule, saveProfile, useSchedule } from "@/lib/schedule";
+import { bookClass, refreshSchedule, saveProfile, useRole, useSchedule } from "@/lib/schedule";
 import { signIn, signOut, startSetPassword, useSession } from "@/lib/session";
 
 type Call = {
@@ -175,6 +175,24 @@ const scenarios: [string, () => Promise<string | null>][] = [
       if (useSchedule().refreshing) return "still marked as refreshing";
       await refresh;
       return useSchedule().error ? null : "showed no error";
+    },
+  ],
+  [
+    "the app waits for the role until a sync fails, and waits again after a sign-out",
+    async () => {
+      await fresh("anna");
+      if (useRole() !== null) return `showed the ${useRole()} app before any sync`;
+      const failing = refreshSchedule();
+      (await take("/api/sync")).reply(500, { error: "Σφάλμα." });
+      await failing;
+      if (useRole() !== "member") return `after a failed sync showed ${useRole()}`;
+      await signOut();
+      await signIn("eleni");
+      if (useRole() !== null) return "the next person to sign in skipped the wait";
+      const loading = refreshSchedule();
+      (await take("/api/sync")).reply(200, { classes: [], profile: { role: "admin" } });
+      await loading;
+      return useRole() === "admin" ? null : `an admin profile showed the ${useRole()} app`;
     },
   ],
 ];

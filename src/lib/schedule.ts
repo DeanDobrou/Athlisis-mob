@@ -20,6 +20,8 @@ type ScheduleState = {
   profile: Profile | null;
   refreshing: boolean;
   error: string | null;
+  /** A sync has finished since sign-in, even a failed one: no profile now means none is coming. */
+  checked: boolean;
 };
 
 /** The parts of a sync reply the app shows; an older server leaves memberships and profile out. */
@@ -44,6 +46,7 @@ let state: ScheduleState = {
   profile: null,
   refreshing: false,
   error: null,
+  checked: false,
 };
 let etag: string | null = null;
 let cacheRead = false;
@@ -71,6 +74,16 @@ function subscribe(listener: () => void) {
 /** The schedule, re-rendering the component when it changes. */
 export function useSchedule(): ScheduleState {
   return useSyncExternalStore(subscribe, () => state);
+}
+
+/**
+ * Which app the signed-in person sees, re-rendering only when it changes. Null
+ * until the profile arrives or a sync fails; with no profile the member app shows the error.
+ */
+export function useRole(): "admin" | "member" | null {
+  return useSyncExternalStore(subscribe, () =>
+    state.profile ? (state.profile.role === "admin" ? "admin" : "member") : state.checked ? "member" : null,
+  );
 }
 
 async function readCache() {
@@ -124,13 +137,13 @@ export async function refreshSchedule(): Promise<void> {
         cache?.write(JSON.stringify({ etag, ...shown(fresh.data) }));
       } catch {}
     }
-    set({ refreshing: false });
+    set({ refreshing: false, checked: true });
   } catch (e) {
     if (session !== started) return;
     // Failed on a token a password change has since replaced: try again with the new one.
     const replaced = getToken() !== token;
     if (replaced) again = true;
-    set({ refreshing: false, error: replaced ? null : errorMessage(e) });
+    set({ refreshing: false, checked: true, error: replaced ? null : errorMessage(e) });
   }
 
   if (again) {
@@ -225,5 +238,12 @@ onSignOut(() => {
   cacheRead = false;
   again = false;
   if (cache?.exists) cache.delete();
-  set({ classes: null, memberships: null, profile: null, refreshing: false, error: null });
+  set({
+    classes: null,
+    memberships: null,
+    profile: null,
+    refreshing: false,
+    error: null,
+    checked: false,
+  });
 });
