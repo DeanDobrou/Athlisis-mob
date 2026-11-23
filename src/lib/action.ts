@@ -1,3 +1,4 @@
+import { router, useNavigation } from "expo-router";
 import { useState } from "react";
 
 import { errorMessage } from "@/lib/api";
@@ -27,4 +28,16 @@ export function useAction() {
   }
 
   return { pending, error, setError, notice, setNotice, run };
+}
+
+/**
+ * Goes back from this screen when a request ends, unless the person already
+ * left it (a swipe, the back button, another tab): going back then would close
+ * the screen they are on now instead.
+ */
+export function useGoBack() {
+  const navigation = useNavigation();
+  return () => {
+    if (navigation.isFocused()) router.back();
+  };
 }

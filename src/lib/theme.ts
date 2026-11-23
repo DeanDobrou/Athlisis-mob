@@ -91,6 +91,14 @@ export function groupedScreenOptions(colors: Colors) {
   };
 }
 
+/** Options for a form that edits the account, over the tab with ✕ and ✓ in its nav bar. */
+export const modalOptions = {
+  presentation: "modal",
+  headerLargeTitleEnabled: false,
+  // Android puts titles on the left; iOS always centres them.
+  headerTitleAlign: "center",
+} as const;
+
 /** Options for a screen shown as a bottom sheet sized to its content. */
 export function sheetOptions(colors: Colors) {
   return {

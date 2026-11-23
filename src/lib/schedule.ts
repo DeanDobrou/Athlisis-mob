@@ -11,8 +11,9 @@ import type {
   Membership,
   Profile,
   SyncData,
+  TokenReply,
 } from "@/lib/contract";
-import { getToken, onSignOut } from "@/lib/session";
+import { getToken, onSignOut, signInWith } from "@/lib/session";
 
 type ScheduleState = {
   classes: MemberClass[] | null;
@@ -198,6 +199,16 @@ export async function confirmEmail(code: string): Promise<void> {
     ({ email }) => {
       if (state.profile) set({ profile: { ...state.profile, email } });
     },
+  );
+}
+
+/**
+ * Changes the password and carries on with the new token the server replies
+ * with. False when someone signed out meanwhile, so the new token was dropped.
+ */
+export function changePassword(currentPassword: string, newPassword: string): Promise<boolean> {
+  return signInWith(() =>
+    api<TokenReply>("/api/user-profile/password", { body: { currentPassword, newPassword } }),
   );
 }
 

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { TypeNames } from "@/components/type-names";
-import { useAction } from "@/lib/action";
+import { useAction, useGoBack } from "@/lib/action";
 import { useClock } from "@/lib/clock";
 import type { MemberClass } from "@/lib/contract";
 import { minutesUntil, shortDate, timeBefore, weekdayName } from "@/lib/dates";
@@ -26,6 +26,7 @@ export default function ClassSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { classes } = useSchedule();
   const { pending, error, setError, notice, setNotice, run } = useAction();
+  const goBack = useGoBack();
   const [asking, setAsking] = useState(false);
   // Check-in, the cancel cutoff and the start are read off this clock below.
   const now = useClock();
@@ -63,7 +64,7 @@ export default function ClassSheet() {
   const book = () => {
     void run(async () => {
       await bookClass(item.id);
-      router.back();
+      goBack();
     });
   };
 
@@ -74,7 +75,7 @@ export default function ClassSheet() {
         setNotice(owed);
         setAsking(false);
       } else {
-        router.back();
+        goBack();
       }
     });
   };

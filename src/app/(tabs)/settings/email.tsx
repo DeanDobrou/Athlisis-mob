@@ -1,12 +1,13 @@
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useRef, useState } from "react";
 import { Text, type TextInput } from "react-native";
 
 import { Button } from "@/components/button";
 import { FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/components/form-screen";
+import { HeaderButton } from "@/components/header-button";
 import { TextField } from "@/components/text-field";
 import { TextLink } from "@/components/text-link";
-import { useAction } from "@/lib/action";
+import { useAction, useGoBack } from "@/lib/action";
 import { api } from "@/lib/api";
 import { confirmEmail } from "@/lib/schedule";
 import { typography, useColors } from "@/lib/theme";
@@ -19,6 +20,7 @@ export default function ChangeEmailScreen() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const { pending, error, setError, notice, setNotice, run } = useAction();
+  const goBack = useGoBack();
 
   const canSend = email.trim() !== "" && password !== "";
 
@@ -35,12 +37,21 @@ export default function ChangeEmailScreen() {
     if (code.trim().length !== 6) return;
     void run(async () => {
       await confirmEmail(code);
-      router.back();
+      goBack();
     });
   }
 
   return (
     <SettingsForm bottomOffset={ROOM_FOR_BUTTON}>
+      <Stack.Screen
+        options={{
+          // Once something is typed, or a code is on its way, only ✕ closes it.
+          gestureEnabled: email === "" && password === "",
+          headerLeft: () => (
+            <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />
+          ),
+        }}
+      />
       {sentTo === null ? (
         <>
           <Text style={[typography.body, { color: colors.textMuted }]}>

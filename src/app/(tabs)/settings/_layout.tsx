@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 
-import { groupedScreenOptions, sheetOptions, useColors } from "@/lib/theme";
+import { groupedScreenOptions, modalOptions, sheetOptions, useColors } from "@/lib/theme";
 
 export default function SettingsLayout() {
   const colors = useColors();
@@ -8,12 +8,9 @@ export default function SettingsLayout() {
   return (
     <Stack screenOptions={groupedScreenOptions(colors)}>
       <Stack.Screen name="index" options={{ title: "Λογαριασμός" }} />
-      <Stack.Screen name="profile" options={{ title: "Προφίλ", headerLargeTitleEnabled: false }} />
-      <Stack.Screen
-        name="password"
-        options={{ title: "Αλλαγή κωδικού", headerLargeTitleEnabled: false }}
-      />
-      <Stack.Screen name="email" options={{ title: "Αλλαγή email", headerLargeTitleEnabled: false }} />
+      <Stack.Screen name="profile" options={{ title: "Προφίλ", ...modalOptions }} />
+      <Stack.Screen name="password" options={{ title: "Αλλαγή κωδικού", ...modalOptions }} />
+      <Stack.Screen name="email" options={{ title: "Αλλαγή email", ...modalOptions }} />
       <Stack.Screen
         name="memberships"
         options={{ title: "Συνδρομή", headerLargeTitleEnabled: false }}
