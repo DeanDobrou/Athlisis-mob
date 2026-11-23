@@ -17,6 +17,12 @@ const DURATION = 300;
 /** Eases out with a slight overshoot, so the bubble settles onto its tab. */
 const SETTLE = cubicBezier(0.3, 1.25, 0.5, 1);
 
+/** How far above the screen's bottom edge the floating tab bar ends, for what floats over it. */
+export function useAboveTabBar(): number {
+  const insets = useSafeAreaInsets();
+  return insets.bottom + TAB_BAR_GAP + TAB_BAR_HEIGHT;
+}
+
 /**
  * Bottom padding for a tab's scrolling content, so its end scrolls clear of
  * the floating tab bar. On iOS, scroll views with automatic insets already
@@ -49,14 +55,12 @@ export function TabBar({
   const reduceMotion = useReducedMotion();
   const { width: screen } = useWindowDimensions();
   const width = Math.min(TAB_SLOT * tabs, screen - spacing.md * 2);
-  // Inside the bar's 1px border and its padding, shared between the tabs.
   const tabWidth = (width - 2 - TAB_BAR_PADDING * 2 - TAB_GAP * (tabs - 1)) / tabs;
 
   return (
     <Animated.View
       accessibilityRole="tablist"
       aria-hidden={hidden}
-      // One style object: a child of `asChild` may not take a style array.
       style={{
         ...styles.bar,
         width,

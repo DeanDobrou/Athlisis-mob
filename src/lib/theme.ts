@@ -1,5 +1,5 @@
 import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
-import { useColorScheme, type TextStyle } from "react-native";
+import { Appearance, useColorScheme, type TextStyle } from "react-native";
 
 /**
  * Graphite: cool neutral greys with a near-black `primary`. `primarySoft` is
@@ -27,6 +27,8 @@ const light = {
   successSoft: "#DCFCE7",
   /** A neutral chip: a full class, a past one of yours. */
   chip: "#E3E7EC",
+  /** A switch that is on. */
+  switchOn: "#14171A",
 };
 
 export type Colors = typeof light;
@@ -55,6 +57,8 @@ const dark: Colors = {
   success: "#86EFAC",
   successSoft: "#12331F",
   chip: "#2E343B",
+  // The light `primary` would hide the switch's white thumb, so iOS's own dark-mode green.
+  switchOn: "#30D158",
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
@@ -114,6 +118,11 @@ export function sheetOptions(colors: Colors) {
 /** The colours for the phone's current light or dark setting. */
 export function useColors(): Colors {
   return useIsDark() ? dark : light;
+}
+
+/** The same colours, for code outside a component that runs on demand. */
+export function currentColors(): Colors {
+  return Appearance.getColorScheme() === "dark" ? dark : light;
 }
 
 /** The navigation theme for headers and screen backgrounds, from the same colours. */

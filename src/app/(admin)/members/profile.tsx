@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
+import { Badge } from "@/components/badge";
 import { Divider, LinkRow, WebRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
@@ -21,15 +22,7 @@ export default function AdminProfileScreen() {
           <Text style={[typography.title, { color: colors.text }]}>
             {profile.first_name} {profile.last_name}
           </Text>
-          <Text
-            style={[
-              typography.footnote,
-              styles.badge,
-              { backgroundColor: colors.primary, color: colors.onPrimary },
-            ]}
-          >
-            Διαχειριστής
-          </Text>
+          <Badge label="Διαχειριστής" tone="primary" />
         </View>
       </View>
 
@@ -54,12 +47,5 @@ export default function AdminProfileScreen() {
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.xl },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  title: { flex: 1, gap: spacing.xs, alignItems: "flex-start" },
-  badge: {
-    fontWeight: "600",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: 6,
-    overflow: "hidden",
-  },
+  title: { flex: 1, gap: spacing.xs },
 });

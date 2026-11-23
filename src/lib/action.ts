@@ -1,33 +1,44 @@
 import { router, useNavigation } from "expo-router";
 import { useState } from "react";
 
-import { errorMessage } from "@/lib/api";
+import { ApiError, errorMessage } from "@/lib/api";
 
 /**
  * A screen's requests, one at a time: `pending` while one runs, then its error
- * if it failed. A notice set during a run shows until the next one starts. A
- * tap while one is running does nothing.
+ * if it failed. A refusal the server put under one of the form's `fields` comes
+ * from `errorFor(that field)`, and any other from `error`, so none goes unshown.
+ * A notice set during a run shows until the next one starts. A tap while one is
+ * running does nothing.
  */
-export function useAction() {
+export function useAction<F extends string = never>(fields: readonly F[] = []) {
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ message: string; field: string | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>): Promise<void> {
     if (pending) return;
     setPending(true);
-    setError(null);
+    setFailure(null);
     setNotice(null);
     // No `finally`: the React Compiler skips any code that has one.
     try {
       await action();
     } catch (e) {
-      setError(errorMessage(e));
+      setFailure({ message: errorMessage(e), field: e instanceof ApiError ? e.field : null });
     }
     setPending(false);
   }
 
-  return { pending, error, setError, notice, setNotice, run };
+  const shownUnder = fields.find((name) => name === failure?.field);
+  return {
+    pending,
+    error: failure && !shownUnder ? failure.message : null,
+    errorFor: (name: F) => (failure && name === shownUnder ? failure.message : null),
+    setError: (message: string | null) => setFailure(message ? { message, field: null } : null),
+    notice,
+    setNotice,
+    run,
+  };
 }
 
 /**

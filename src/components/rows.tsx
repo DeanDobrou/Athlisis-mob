@@ -2,7 +2,7 @@ import * as Linking from "expo-linking";
 import { useRouter, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
 import { sitePage } from "@/lib/api";
 import { spacing, typography, useColors } from "@/lib/theme";
@@ -49,6 +49,36 @@ export function LinkRow({
   );
 }
 
+/** A row that turns something on or off. */
+export function SwitchRow({
+  label,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+
+  return (
+    <View style={[styles.row, styles.switchRow]}>
+      <Text style={[typography.body, styles.grow, { color: colors.text }]}>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        trackColor={{ false: colors.chip, true: colors.switchOn }}
+        ios_backgroundColor={colors.chip}
+        thumbColor={process.env.EXPO_OS === "android" ? "#FFFFFF" : undefined}
+      />
+    </View>
+  );
+}
+
 export function WebRow({ label, path }: { label: string; path: string }) {
   const colors = useColors();
 
@@ -81,6 +111,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+  switchRow: { minHeight: 52, paddingVertical: spacing.sm, paddingRight: spacing.md },
   grow: { flex: 1 },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.lg },
 });

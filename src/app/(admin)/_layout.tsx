@@ -2,7 +2,9 @@ import { usePathname } from "expo-router";
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
 import { StyleSheet } from "react-native";
 
+import { ActionSheetHost } from "@/components/action-sheet";
 import { TabBar, TabButton } from "@/components/tab-bar";
+import { Toaster } from "@/components/toast";
 import { useColors } from "@/lib/theme";
 
 export const unstable_settings = { anchor: "today" };
@@ -62,6 +64,8 @@ export default function AdminLayout() {
           </TabTrigger>
         </TabBar>
       </TabList>
+      <Toaster />
+      <ActionSheetHost />
     </Tabs>
   );
 }

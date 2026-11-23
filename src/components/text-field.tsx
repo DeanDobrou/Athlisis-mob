@@ -1,20 +1,18 @@
 import { useState, type Ref } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-} from "react-native";
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { SymbolView } from "expo-symbols";
 
-import { radius, spacing, typography, useColors } from "@/lib/theme";
+import { Field, useFieldBox } from "@/components/field";
+import { spacing, typography, useColors } from "@/lib/theme";
 
-/** A labelled text input. With `secret`, the value is hidden behind a show/hide toggle. */
+/**
+ * A labelled text input, with the server's `error` for it underneath. With
+ * `secret`, the value is hidden behind a show/hide toggle.
+ */
 export function TextField({
   label,
   secret = false,
+  error,
   ref,
   onFocus,
   onBlur,
@@ -22,26 +20,17 @@ export function TextField({
 }: TextInputProps & {
   label: string;
   secret?: boolean;
+  error?: string | null;
   ref?: Ref<TextInput>;
 }) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   const [shown, setShown] = useState(false);
+  const box = useFieldBox({ error, focused });
 
   return (
-    <View style={styles.field}>
-      <Text style={[typography.subhead, { color: colors.textMuted }]}>
-        {label}
-      </Text>
-      <View
-        style={[
-          styles.box,
-          {
-            backgroundColor: colors.surface,
-            borderColor: focused ? colors.primary : colors.border,
-          },
-        ]}
-      >
+    <Field label={label} error={error}>
+      <View style={box}>
         <TextInput
           ref={ref}
           accessibilityLabel={label}
@@ -77,21 +66,10 @@ export function TextField({
           </Pressable>
         )}
       </View>
-    </View>
+    </Field>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: spacing.xs },
-  box: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    height: 50,
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    paddingHorizontal: spacing.lg,
-  },
   input: { flex: 1, height: "100%" },
 });
