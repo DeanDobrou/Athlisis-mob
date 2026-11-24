@@ -8,7 +8,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { loadSchedule, refreshSchedule, useRole } from "@/lib/schedule";
 import { loadSession, useSession } from "@/lib/session";
-import { useColors, useNavigationTheme } from "@/lib/theme";
+import { groupedScreenOptions, modalOptions, useColors, useNavigationTheme } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -58,6 +58,15 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Protected guard={signedIn && role === "admin"}>
             <Stack.Screen name="(admin)" />
+            <Stack.Screen
+              name="membership/[id]"
+              options={{
+                ...groupedScreenOptions(colors),
+                ...modalOptions,
+                headerShown: true,
+                title: "Συνδρομή",
+              }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && role === "member"}>
             <Stack.Screen name="(tabs)" />

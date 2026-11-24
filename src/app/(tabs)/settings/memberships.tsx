@@ -6,15 +6,9 @@ import { TabScroll } from "@/components/tab-scroll";
 import { api, errorMessage } from "@/lib/api";
 import type { HistoryPage, Membership, PastMembership } from "@/lib/contract";
 import { longDate, today } from "@/lib/dates";
-import { groupMemberships, money, standing } from "@/lib/memberships";
+import { euros, groupMemberships, PAYMENT_METHODS, standing } from "@/lib/memberships";
 import { refreshSchedule, useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
-
-const METHODS: Record<PastMembership["method"], string> = {
-  cash: "Μετρητά",
-  pos_terminal: "Κάρτα",
-  other: "Άλλος τρόπος",
-};
 
 type Line = { text: string; tone?: "muted" | "warning" | "danger" };
 
@@ -68,7 +62,7 @@ export default function MembershipsScreen() {
 
   const groups = memberships && groupMemberships(memberships, now);
   const owed = (m: Membership): Line[] =>
-    m.owed_cents === null ? [] : [{ text: `Οφείλεις ${money.format(m.owed_cents / 100)}`, tone: "danger" }];
+    m.owed_cents === null ? [] : [{ text: `Οφείλεις ${euros(m.owed_cents)}`, tone: "danger" }];
 
   return (
     <TabScroll
@@ -143,7 +137,9 @@ export default function MembershipsScreen() {
                 text:
                   m.amount_cents === 0
                     ? "Δωρεάν"
-                    : `Πληρώθηκε ${longDate(m.paid_on)} · ${money.format(m.amount_cents / 100)} · ${METHODS[m.method]}`,
+                    :
+                    `Πληρώθηκε ${longDate(m.paid_on)} · ${euros(m.amount_cents)} · ${m.method === "other" ? "Άλλος τρόπος" : PAYMENT_METHODS[m.method]
+                    }`,
               },
             ]}
           />

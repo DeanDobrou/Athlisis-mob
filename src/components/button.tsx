@@ -1,10 +1,18 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
-import { radius, spacing, typography, useColors } from "@/lib/theme";
+import { radius, spacing, typography, useColors, type Colors } from "@/lib/theme";
+
+type Tone = "primary" | "warning" | "danger" | "dangerOutline" | "plain";
+const FILLS: Partial<Record<Tone, keyof Colors>> = {
+  primary: "primary",
+  warning: "warning",
+  danger: "destructiveFill",
+};
 
 /**
  * A full-width button, dimmed when disabled, with a spinner while pending.
- * `danger` is filled red, `dangerOutline` is outlined in red, `plain` is text only.
+ * `warning` is filled amber, for taking money; `danger` is filled red,
+ * `dangerOutline` is outlined in red, `plain` is text only.
  */
 export function Button({
   label,
@@ -17,15 +25,15 @@ export function Button({
   onPress: () => void;
   disabled?: boolean;
   pending?: boolean;
-  tone?: "primary" | "danger" | "dangerOutline" | "plain";
+  tone?: Tone;
 }) {
   const colors = useColors();
-  const ink =
-    tone === "primary" || tone === "danger"
-      ? colors.onPrimary
-      : tone === "dangerOutline"
-        ? colors.destructive
-        : colors.textMuted;
+  const fill = FILLS[tone];
+  const ink = fill
+    ? colors.onPrimary
+    : tone === "dangerOutline"
+      ? colors.destructive
+      : colors.textMuted;
 
   return (
     <Pressable
@@ -36,12 +44,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor:
-            tone === "primary"
-              ? colors.primary
-              : tone === "danger"
-                ? colors.destructiveFill
-                : "transparent",
+          backgroundColor: fill ? colors[fill] : "transparent",
           borderColor: tone === "dangerOutline" ? colors.destructive : "transparent",
           opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
         },

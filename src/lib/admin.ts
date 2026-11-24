@@ -4,6 +4,16 @@ import { AppState } from "react-native";
 
 import { api, errorMessage } from "@/lib/api";
 
+const onView = new Set<() => Promise<void>>();
+
+export function refreshAdminScreen(): void {
+  for (const refresh of onView) void refresh();
+}
+
+AppState.addEventListener("change", (next) => {
+  if (next === "active") refreshAdminScreen();
+});
+
 /**
  * An admin screen's data from `path`, the full /api/admin/… one, online only
  * and never cached: fetched whenever the screen gains focus or the app comes
@@ -31,10 +41,10 @@ export function useAdminData<T>(path: `/api/admin/${string}`) {
   useFocusEffect(
     useCallback(() => {
       void refresh();
-      const subscription = AppState.addEventListener("change", (next) => {
-        if (next === "active") void refresh();
-      });
-      return () => subscription.remove();
+      onView.add(refresh);
+      return () => {
+        onView.delete(refresh);
+      };
     }, [refresh]),
   );
 

@@ -6,7 +6,7 @@ import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
 import type { Membership } from "@/lib/contract";
 import { longDate, today } from "@/lib/dates";
-import { groupMemberships, money, standing } from "@/lib/memberships";
+import { euros, groupMemberships, standing } from "@/lib/memberships";
 import { refreshSchedule, useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -92,7 +92,7 @@ function MembershipCard({ memberships }: { memberships: Membership[] }) {
           )}
           {owedCents > 0 && (
             <Text style={[typography.subhead, styles.bold, { color: colors.destructive }]}>
-              Οφειλή {money.format(owedCents / 100)}
+              Οφειλή {euros(owedCents)}
             </Text>
           )}
         </View>

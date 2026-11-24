@@ -9,6 +9,7 @@ import { HeaderButton } from "@/components/header-button";
 import { TextField } from "@/components/text-field";
 import { useAction, useGoBack } from "@/lib/action";
 import type { Profile } from "@/lib/contract";
+import { today } from "@/lib/dates";
 import { saveProfile, useSchedule } from "@/lib/schedule";
 
 /**
@@ -100,7 +101,7 @@ function ProfileForm({ profile, emailHref }: { profile: Profile; emailHref: Href
         autoComplete="tel"
         textContentType="telephoneNumber"
       />
-      <DateField label="Ημερομηνία γέννησης" value={birth} onChange={setBirth} />
+      <DateField label="Ημερομηνία γέννησης" value={birth} onChange={setBirth} max={today()} />
       <EmailField email={profile.email} href={emailHref} />
 
       <FormMessage error={error} />

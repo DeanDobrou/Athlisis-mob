@@ -1,7 +1,24 @@
-import { longDate } from "@/lib/dates";
-import type { Membership } from "@/lib/contract";
+import type { BadgeTone } from "@/components/badge";
+import type { Membership, MembershipDetail, MembershipState, PaymentMethod, Plan } from "@/lib/contract";
+import { longDate, shortDate } from "@/lib/dates";
 
-export const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
+const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
+
+export const euros = (cents: number) => money.format(cents / 100);
+
+export const priceText = (cents: number) => (cents === 0 ? "Δωρεάν" : euros(cents));
+
+export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
+  cash: "Μετρητά",
+  pos_terminal: "Κάρτα",
+  other: "Άλλο",
+};
+
+export const BILLING_INTERVALS: Record<Plan["billing_interval"], string> = {
+  monthly: "Μηνιαίο",
+  yearly: "Ετήσιο",
+  one_time: "Εφάπαξ",
+};
 
 /** Within this many days, or visits, a membership shows as running out. */
 const ENDING_DAYS = 7;
@@ -52,4 +69,50 @@ export function standing(m: Membership, now: string): { text: string; ending: bo
   }
   if (end === null) return { text: "Χωρίς λήξη", ending: false };
   return { text: soon ? end[0].toUpperCase() + end.slice(1) : `Ενεργή ${end}`, ending: soon };
+}
+
+const BADGES: Record<Exclude<MembershipState, "upcoming">, { label: string; tone: BadgeTone }> = {
+  active: { label: "Ενεργή", tone: "primary" },
+  unpaid: { label: "Ανεξόφλητη", tone: "warning" },
+  scheduled: { label: "Προγραμματισμένη", tone: "outline" },
+  completed: { label: "Ολοκληρωμένη", tone: "neutral" },
+  inactive: { label: "Ανενεργή", tone: "muted" },
+};
+
+export function stateBadge(m: { state: MembershipState; starts_on: string }) {
+  return m.state === "upcoming"
+    ? { label: `Ξεκινά ${shortDate(m.starts_on)}`, tone: "outline" as const }
+    : BADGES[m.state];
+}
+
+export function periodEnd(start: string, interval: Plan["billing_interval"]): string | null {
+  if (interval === "one_time") return null;
+  const [year, month, day] = start.split("-").map(Number);
+  const target = month - 1 + (interval === "monthly" ? 1 : 12);
+  const lastDay = new Date(Date.UTC(year, target + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, target, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+export function payment(m: { paid_on: string | null }, now: string): "owed" | "scheduled" | "paid" {
+  return m.paid_on === null ? "owed" : m.paid_on > now ? "scheduled" : "paid";
+}
+
+export function preview(m: MembershipDetail, plans: Plan[], planId?: string) {
+  const plan = planId === m.plan_id ? undefined : plans.find((p) => p.id === planId);
+  if (!plan) {
+    return {
+      planName: m.plan_name,
+      amount: m.amount_cents,
+      ends: m.ends_on,
+      visits: m.visits_remaining,
+      ofVisits: m.plan_visits,
+    };
+  }
+  return {
+    planName: plan.name,
+    amount: plan.price_cents,
+    ends: periodEnd(m.starts_on, plan.billing_interval),
+    visits: plan.visits === null ? null : Math.max(0, plan.visits - m.bookings_held),
+    ofVisits: plan.visits,
+  };
 }

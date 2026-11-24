@@ -35,25 +35,61 @@ export type Membership = {
   owed_cents: number | null;
 };
 
-/** lib/memberships.ts MemberPastMembership: a paid membership that is over. */
+export type PaymentMethod = "cash" | "pos_terminal" | "other";
+
+export type MembershipState = "active" | "unpaid" | "completed" | "scheduled" | "upcoming" | "inactive";
+
 export type PastMembership = {
   id: string;
   plan_name: string;
   starts_on: string;
   ends_on: string | null;
   amount_cents: number;
-  method: "cash" | "pos_terminal" | "other";
+  method: PaymentMethod;
   paid_on: string;
 };
 
+export type Plan = {
+  id: string;
+  name: string;
+  price_cents: number;
+  billing_interval: "monthly" | "yearly" | "one_time";
+  visits: number | null;
+};
+
+export type AdminMembership = {
+  id: string;
+  plan_id: string;
+  plan_name: string;
+  member_name: string;
+  status: "active" | "inactive";
+  starts_on: string;
+  ends_on: string | null;
+  visits_remaining: number | null;
+  amount_cents: number;
+  method: PaymentMethod;
+  paid_on: string | null;
+  state: MembershipState;
+};
+
+export type MembershipDetail = AdminMembership & {
+  plan_visits: number | null;
+  recorded_by: string | null;
+  recorded_by_name: string | null;
+  bookings_held: number;
+  first_booking: { day: string; start_time: string } | null;
+};
+
+export type MembershipSheet = { membership: MembershipDetail; plans: Plan[] };
+
 /** lib/members.ts Member, as the member sees their own. */
 export type Profile = {
+  id: string;
   email: string;
   first_name: string;
   last_name: string;
   phone: string | null;
   date_of_birth: string | null;
-  /** lib/members.ts Role. */
   role: "member" | "admin";
 };
 

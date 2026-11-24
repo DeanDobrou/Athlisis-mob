@@ -7,20 +7,23 @@ import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { sitePage } from "@/lib/api";
 import { spacing, typography, useColors } from "@/lib/theme";
 
-/** A row that opens a screen: its label, or `children` laid out in a row, then a chevron on iOS. */
+/**
+ * A row that opens the screen at `href`, or runs `onPress`: its label, or
+ * `children` laid out in a row, then a chevron on iOS unless destructive.
+ */
 export function LinkRow({
   label,
   href,
+  onPress,
   destructive = false,
   accessibilityHint,
   children,
 }: {
   label?: string;
-  href: Href;
   destructive?: boolean;
   accessibilityHint?: string;
   children?: ReactNode;
-}) {
+} & ({ href: Href; onPress?: never } | { onPress: () => void; href?: never })) {
   const colors = useColors();
   const router = useRouter();
 
@@ -28,7 +31,7 @@ export function LinkRow({
     <Pressable
       accessibilityRole="button"
       accessibilityHint={accessibilityHint}
-      onPress={() => router.push(href)}
+      onPress={() => (href ? router.push(href) : onPress?.())}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.accent }]}
     >
       {children ?? (
@@ -46,6 +49,20 @@ export function LinkRow({
         <SymbolView name="chevron.right" size={14} tintColor={colors.textMuted} />
       )}
     </Pressable>
+  );
+}
+
+/** A label with its value on the right, as a card of details lists them. */
+export function ValueRow({ label, value }: { label: string; value: string }) {
+  const colors = useColors();
+
+  return (
+    <View style={styles.row}>
+      <Text style={[typography.body, { color: colors.text }]}>{label}</Text>
+      <Text selectable style={[typography.body, styles.value, { color: colors.textMuted }]}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
@@ -113,5 +130,6 @@ const styles = StyleSheet.create({
   },
   switchRow: { minHeight: 52, paddingVertical: spacing.sm, paddingRight: spacing.md },
   grow: { flex: 1 },
+  value: { flex: 1, textAlign: "right" },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.lg },
 });

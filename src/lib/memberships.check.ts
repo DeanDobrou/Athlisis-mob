@@ -1,6 +1,6 @@
 // Run: npx tsx src/lib/memberships.check.ts
-import { groupMemberships, standing } from "@/lib/memberships";
-import type { Membership } from "@/lib/contract";
+import { groupMemberships, payment, periodEnd, preview, standing, stateBadge } from "@/lib/memberships";
+import type { Membership, MembershipDetail, Plan } from "@/lib/contract";
 
 const check = (ok: boolean, message: string) => {
   if (!ok) throw new Error(message);
@@ -40,5 +40,53 @@ const pack = standing(m({ ends_on: null, visits_remaining: 2 }), now);
 check(pack.text === "2 επισκέψεις ακόμη" && pack.ending, "a pack with two visits left");
 check(!standing(m({ ends_on: null, visits_remaining: 6 }), now).ending, "a pack with plenty left");
 check(standing(m({ ends_on: null }), now).text === "Χωρίς λήξη", "open-ended and unlimited");
+
+check(periodEnd("2026-10-19", "monthly") === "2026-11-19", "a month on, the same date");
+check(periodEnd("2026-12-15", "monthly") === "2027-01-15", "a month on, into the next year");
+check(periodEnd("2027-01-31", "monthly") === "2027-02-28", "a month on, clamped to February's last day");
+check(periodEnd("2028-02-29", "yearly") === "2029-02-28", "a year on from a leap day");
+check(periodEnd("2026-10-19", "one_time") === null, "a visit pack has no end");
+
+check(stateBadge({ state: "upcoming", starts_on: "2026-10-27" }).label === "Ξεκινά 27/10", "upcoming names its start");
+check(stateBadge({ state: "unpaid", starts_on: "2026-10-01" }).tone === "warning", "unpaid stands out");
+
+check(payment({ paid_on: null }, now) === "owed", "no pay date is owed");
+check(payment({ paid_on: "2026-10-30" }, now) === "scheduled", "a later pay date is scheduled");
+check(payment({ paid_on: now }, now) === "paid", "paid today is paid");
+check(payment({ paid_on: "2026-09-01" }, now) === "paid", "an earlier pay date is paid");
+
+const sheet: MembershipDetail = {
+  id: "7",
+  plan_id: "month",
+  plan_name: "Μηνιαίο",
+  member_name: "Μέλος",
+  status: "active",
+  starts_on: "2026-10-19",
+  ends_on: "2026-11-19",
+  visits_remaining: null,
+  amount_cents: 5000,
+  method: "cash",
+  paid_on: null,
+  state: "unpaid",
+  plan_visits: null,
+  recorded_by: null,
+  recorded_by_name: null,
+  bookings_held: 3,
+  first_booking: null,
+};
+const plans: Plan[] = [
+  { id: "month", name: "Μηνιαίο", price_cents: 6000, billing_interval: "monthly", visits: null },
+  { id: "pack", name: "Πακέτο 10", price_cents: 7000, billing_interval: "one_time", visits: 10 },
+  { id: "two", name: "Πακέτο 2", price_cents: 2000, billing_interval: "one_time", visits: 2 },
+  { id: "year", name: "Ετήσιο", price_cents: 40000, billing_interval: "yearly", visits: null },
+];
+const same = preview(sheet, plans);
+check(same.amount === 5000 && same.ends === "2026-11-19" && same.planName === "Μηνιαίο", "no new plan keeps what it has");
+check(preview(sheet, plans, "month").amount === 5000, "its own plan keeps its amount, not today's price");
+const toPack = preview(sheet, plans, "pack");
+check(toPack.amount === 7000 && toPack.ends === null, "a pack brings its price and no end date");
+check(toPack.visits === 7 && toPack.ofVisits === 10, "a pack's visits less the bookings already on it");
+check(preview(sheet, plans, "two").visits === 0, "never fewer than no visits");
+check(preview(sheet, plans, "year").ends === "2027-10-19", "a yearly plan ends a year from the same start");
 
 console.log("membership checks passed");
