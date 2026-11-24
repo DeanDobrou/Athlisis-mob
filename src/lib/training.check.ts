@@ -1,7 +1,7 @@
 // Run: npx tsx src/lib/training.check.ts
 import type { MemberClass } from "@/lib/contract";
 import { timeBefore, weekTitle } from "@/lib/dates";
-import { classLook, classStatus, dayFold, nextTraining } from "@/lib/training";
+import { classLook, classPhase, classStatus, dayFold, nextTraining } from "@/lib/training";
 
 const check = (ok: boolean, message: string) => {
   if (!ok) throw new Error(message);
@@ -33,6 +33,13 @@ check(weekTitle("2026-10-05") === "5 – 9 Οκτωβρίου", "a week inside o
 check(weekTitle("2026-09-28") === "28 Σεπ – 2 Οκτ", "a week across two months");
 check(timeBefore("18:00", 60) === "17:00", "an hour back");
 check(timeBefore("18:00", 10) === "17:50", "ten minutes back");
+
+// Where a class stands at 12:40, for the admin screens' Τώρα and finished classes.
+const phase = (item: MemberClass) => classPhase(item, now);
+check(phase(at("2026-10-07", "12:00")) === "now", "a class under way is running now");
+check(phase(at("2026-10-07", "13:30")) === "upcoming", "a later class is still to come");
+check(phase(at("2026-10-07", "11:00", { is_past: false })) === "ended", "the clock ends a class before the next sync");
+check(phase(at("2026-10-07", "12:00", { status: "cancelled" })) === "cancelled", "cancelled comes before the time");
 
 // What the class sheet offers, by the server's rules.
 const kind = (item: MemberClass, others: MemberClass[] = []) =>

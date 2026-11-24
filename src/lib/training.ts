@@ -1,4 +1,4 @@
-import type { Booking, MemberClass } from "@/lib/contract";
+import type { Booking, MemberClass, WeekClass } from "@/lib/contract";
 import { minutesUntil } from "@/lib/dates";
 
 /** Members may cancel until this many minutes before a class, as on the server. */
@@ -16,6 +16,19 @@ export const SHOW_CHECK_IN: boolean = false;
 
 /** At this many free places or fewer, a class shows as filling up. */
 export const FEW_PLACES = 3;
+
+/** Where a class stands: cancelled, over, running, or still to come. */
+export type ClassPhase = "cancelled" | "ended" | "now" | "upcoming";
+
+/** The class's phase at `now`. Over is the server's last word or the phone's clock, whichever came first. */
+export function classPhase(
+  c: Pick<WeekClass, "day" | "start_time" | "end_time" | "status" | "is_past">,
+  now: Date,
+): ClassPhase {
+  if (c.status === "cancelled") return "cancelled";
+  if (c.is_past || minutesUntil(c.day, c.end_time, now) <= 0) return "ended";
+  return minutesUntil(c.day, c.start_time, now) <= 0 ? "now" : "upcoming";
+}
 
 /**
  * What a class is for the member right now, which decides what they can do
@@ -49,10 +62,9 @@ export function classStatus(item: MemberClass, classes: MemberClass[], now: Date
   };
   const booking = item.my_booking;
 
-  if (item.status === "cancelled") return { ...base, kind: "cancelled" };
-  if (item.is_past || minutesUntil(item.day, item.end_time, now) <= 0) {
-    return { ...base, kind: "ended", booking };
-  }
+  const phase = classPhase(item, now);
+  if (phase === "cancelled") return { ...base, kind: "cancelled" };
+  if (phase === "ended") return { ...base, kind: "ended", booking };
   if (booking) {
     const kind =
       booking.status === "checked_in"

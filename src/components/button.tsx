@@ -53,7 +53,7 @@ export function Button({
       {pending ? (
         <ActivityIndicator color={ink} />
       ) : (
-        <Text style={[typography.headline, { color: ink }]}>
+        <Text style={[typography.headline, styles.label, { color: ink }]}>
           {label}
         </Text>
       )}
@@ -63,7 +63,9 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    height: 50,
+    // At least 50 high, taller when a long label wraps at a large font size.
+    minHeight: 50,
+    paddingVertical: spacing.sm,
     borderWidth: 1,
     borderRadius: radius.lg,
     borderCurve: "continuous",
@@ -71,4 +73,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
   },
+  label: { textAlign: "center" },
 });

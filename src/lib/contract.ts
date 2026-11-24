@@ -89,16 +89,19 @@ export type WeekBooking = {
   unpaid: boolean;
 };
 
-export type ClassRoster = {
+export type WeekClass = {
   id: string;
+  day: string;
   start_time: string;
   end_time: string;
   capacity: number;
   status: "scheduled" | "cancelled";
+  is_past: boolean;
   types: ClassType[];
-  is_now: boolean;
   people: WeekBooking[];
 };
+
+export type AdminWeek = { start: string; classes: WeekClass[] };
 
 export type TodayPay = {
   membership_id: string;
@@ -108,7 +111,7 @@ export type TodayPay = {
   start_time: string;
 };
 
-export type AdminToday = { pays: TodayPay[]; upcoming: ClassRoster[]; finished: ClassRoster[] };
+export type AdminToday = { pays: TodayPay[]; upcoming: WeekClass[]; finished: WeekClass[] };
 
 /** lib/members.ts Member, as the member sees their own. */
 export type Profile = {

@@ -4,16 +4,18 @@ import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Badge } from "@/components/badge";
+import { ClassSummary, Places } from "@/components/class-summary";
 import { FormMessage } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
 import { Divider } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
-import { TypeNames } from "@/components/type-names";
 import { useAdminData } from "@/lib/admin";
-import type { AdminToday, ClassRoster, TodayPay } from "@/lib/contract";
+import { useClock } from "@/lib/clock";
+import type { AdminToday, TodayPay, WeekClass } from "@/lib/contract";
 import { dayMonth, today, weekdayName } from "@/lib/dates";
 import { euros } from "@/lib/memberships";
+import { classPhase, type ClassPhase } from "@/lib/training";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 export default function TodayScreen() {
@@ -28,16 +30,17 @@ export default function TodayScreen() {
     }, [refresh]),
   );
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const clock = useClock();
   if (!data) return <LoadingView error={error} onRetry={() => void refresh()} />;
 
   const now = today();
   const next = data.upcoming.find((c) => c.status !== "cancelled")?.id;
   const isOpen = (id: string) => open[id] ?? id === next;
-  const card = (c: ClassRoster, done: boolean) => (
+  const card = (c: WeekClass) => (
     <ClassCard
       key={c.id}
       roster={c}
-      done={done}
+      phase={classPhase(c, clock)}
       open={isOpen(c.id)}
       onToggle={() => setOpen((was) => ({ ...was, [c.id]: !isOpen(c.id) }))}
     />
@@ -82,14 +85,14 @@ export default function TodayScreen() {
             </Text>
           </Section>
         ) : (
-          data.upcoming.map((c) => card(c, false))
+          data.upcoming.map(card)
         )}
       </View>
 
       {data.finished.length > 0 && (
         <View style={styles.block}>
           <SectionTitle>Ολοκληρώθηκαν σήμερα</SectionTitle>
-          {data.finished.map((c) => card(c, true))}
+          {data.finished.map(card)}
         </View>
       )}
     </TabScroll>
@@ -125,12 +128,12 @@ function PayRow({ pay, onCollect }: { pay: TodayPay; onCollect: () => void }) {
 /** A class: its time, types and places, opening to who is booked on it. */
 function ClassCard({
   roster: c,
-  done,
+  phase,
   open,
   onToggle,
 }: {
-  roster: ClassRoster;
-  done: boolean;
+  roster: WeekClass;
+  phase: ClassPhase;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -145,32 +148,8 @@ function ClassCard({
         onPress={onToggle}
         style={({ pressed }) => [styles.head, pressed && { backgroundColor: colors.accent }]}
       >
-        <View style={styles.grow}>
-          <View style={styles.time}>
-            <Text
-              style={[
-                typography.headline,
-                styles.bold,
-                styles.tabular,
-                { color: done ? colors.textMuted : colors.text },
-              ]}
-            >
-              {c.start_time} – {c.end_time}
-            </Text>
-            {c.is_now && <Badge label="Τώρα" tone="primary" />}
-            {c.status === "cancelled" && <Badge label="Ακυρώθηκε" tone="muted" />}
-          </View>
-          <TypeNames types={c.types} style={[typography.footnote, { color: colors.textMuted }]} />
-        </View>
-        <View
-          accessible
-          accessibilityLabel={`${booked} από ${c.capacity} θέσεις`}
-          style={[styles.count, { backgroundColor: colors.groupedBackground }]}
-        >
-          <Text style={[typography.subhead, styles.semibold, styles.tabular, { color: colors.text }]}>
-            {booked}/{c.capacity}
-          </Text>
-        </View>
+        <ClassSummary c={c} phase={phase} />
+        <Places c={c} />
         <SymbolView
           name={{ ios: "chevron.down", android: "expand_more", web: "expand_more" }}
           size={16}
@@ -220,7 +199,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1, gap: 2 },
   semibold: { fontWeight: "600" },
   bold: { fontWeight: "700" },
-  tabular: { fontVariant: ["tabular-nums"] },
   collect: { height: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: 22 },
   head: {
     minHeight: 64,
@@ -230,8 +208,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: spacing.lg,
   },
-  time: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  count: { paddingHorizontal: 10, paddingVertical: spacing.xs, borderRadius: 12 },
   flipped: { transform: [{ rotate: "180deg" }] },
   person: {
     minHeight: 48,
