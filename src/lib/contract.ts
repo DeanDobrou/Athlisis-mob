@@ -85,7 +85,10 @@ export type MembershipSheet = { membership: MembershipDetail; plans: Plan[] };
 export type WeekBooking = {
   id: string;
   member_name: string;
+  first_name: string;
+  last_name: string;
   membership_id: string;
+  plan_name: string;
   unpaid: boolean;
 };
 
@@ -102,6 +105,15 @@ export type WeekClass = {
 };
 
 export type AdminWeek = { start: string; classes: WeekClass[] };
+
+export type ClassDetail = WeekClass & { notes: string | null };
+
+export type MoveTargets = {
+  booking: { id: string; member_name: string; session_id: string };
+  classes: WeekClass[];
+};
+
+export type CancelBookingReply = { membership_id: string; unpaid_left_cents: number | null };
 
 export type TodayPay = {
   membership_id: string;

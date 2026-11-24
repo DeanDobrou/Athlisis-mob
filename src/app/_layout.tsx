@@ -67,6 +67,15 @@ export default function RootLayout() {
                 title: "Συνδρομή",
               }}
             />
+            <Stack.Screen
+              name="move/[booking]"
+              options={{
+                ...groupedScreenOptions(colors),
+                ...modalOptions,
+                headerShown: true,
+                title: "Μετακίνηση",
+              }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && role === "member"}>
             <Stack.Screen name="(tabs)" />

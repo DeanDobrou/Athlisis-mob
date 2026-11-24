@@ -24,12 +24,18 @@ export function ClassSummary({ c, phase }: { c: WeekClass; phase: ClassPhase }) 
         >
           {c.start_time} – {c.end_time}
         </Text>
-        {phase === "now" && <Badge label="Τώρα" tone="primary" />}
-        {phase === "cancelled" && <Badge label="Ακυρώθηκε" tone="muted" />}
+        <PhaseBadge phase={phase} />
       </View>
       <TypeNames types={c.types} style={[typography.footnote, { color: colors.textMuted }]} />
     </View>
   );
+}
+
+/** Τώρα for a class running, Ακυρώθηκε for a cancelled one, nothing otherwise. */
+export function PhaseBadge({ phase }: { phase: ClassPhase }) {
+  if (phase === "now") return <Badge label="Τώρα" tone="primary" />;
+  if (phase === "cancelled") return <Badge label="Ακυρώθηκε" tone="muted" />;
+  return null;
 }
 
 /** How many places a class has taken, in amber with Γεμάτο once there are none left; nothing for a cancelled one. */

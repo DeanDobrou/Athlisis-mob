@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -198,10 +199,18 @@ function DayStrip({
 /** A class with its places and who is booked, a debtor's name in amber. */
 function ClassCard({ c, phase }: { c: WeekClass; phase: ClassPhase }) {
   const colors = useColors();
+  const router = useRouter();
   const cancelled = phase === "cancelled";
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: "/schedule/[id]", params: { id: c.id } })}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: pressed ? colors.accent : colors.surface },
+      ]}
+    >
       <View style={styles.cardHead}>
         <ClassSummary c={c} phase={phase} />
         <Places c={c} />
@@ -238,7 +247,7 @@ function ClassCard({ c, phase }: { c: WeekClass; phase: ClassPhase }) {
           ))}
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }
 

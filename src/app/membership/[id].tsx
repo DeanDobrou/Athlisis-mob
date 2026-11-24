@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { showActionSheet } from "@/components/action-sheet";
 import { Badge } from "@/components/badge";
@@ -156,19 +156,22 @@ function Sheet({
         : held === 1
           ? " Ακυρώνεται μαζί και η κράτησή της."
           : ` Ακυρώνονται μαζί και οι ${held} κρατήσεις της.`;
-    Alert.alert(`Διαγραφή οφειλής ${euros(m.amount_cents)};`, `${m.member_name}.${bookings}`, [
-      { text: "Πίσω", style: "cancel" },
-      {
-        text: "Διαγραφή",
-        style: "destructive",
-        onPress: () =>
-          void run(async () => {
-            await api(path, { method: "DELETE" });
-            goBack();
-            showToast("Η οφειλή διαγράφηκε.");
-          }),
-      },
-    ]);
+    showActionSheet({
+      title: `Διαγραφή οφειλής ${euros(m.amount_cents)};`,
+      message: `${m.member_name}.${bookings}`,
+      actions: [
+        {
+          label: "Διαγραφή",
+          destructive: true,
+          onPress: () =>
+            void run(async () => {
+              await api(path, { method: "DELETE" });
+              goBack();
+              showToast("Η οφειλή διαγράφηκε.");
+            }),
+        },
+      ],
+    });
   }
 
   const booking = m.first_booking;

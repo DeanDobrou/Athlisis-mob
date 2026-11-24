@@ -6,7 +6,7 @@ import { useAboveTabBar } from "@/components/tab-bar";
 import { onSignOut } from "@/lib/session";
 import { radius, spacing, typography, useColors } from "@/lib/theme";
 
-type Toast = { id: number; text: string; undo?: () => void };
+type Toast = { id: number; text: string; undo?: () => void; label: string };
 
 let current: Toast | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -32,11 +32,12 @@ onSignOut(() => {
 
 /**
  * Says `text` over the tab bar for a few seconds, replacing any toast before it.
- * With `undo`, it also offers Αναίρεση, which hides it and calls `undo`.
+ * With `undo`, it also offers a button, Αναίρεση unless `label` says otherwise,
+ * which hides it and calls `undo`.
  */
-export function showToast(text: string, undo?: () => void) {
+export function showToast(text: string, undo?: () => void, label = "Αναίρεση") {
   clearTimeout(timer);
-  set({ id: (current?.id ?? 0) + 1, text, undo });
+  set({ id: (current?.id ?? 0) + 1, text, undo, label });
   AccessibilityInfo.announceForAccessibility(text);
   timer = setTimeout(() => set(null), screenReader ? 15_000 : undo ? 5000 : 4000);
 }
@@ -76,7 +77,7 @@ export function Toaster() {
           ]}
         >
           <Text style={[typography.subhead, styles.bold, { color: colors.onPrimary }]}>
-            Αναίρεση
+            {toast.label}
           </Text>
         </Pressable>
       )}

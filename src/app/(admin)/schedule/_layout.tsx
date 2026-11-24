@@ -8,6 +8,7 @@ export default function ScheduleLayout() {
   return (
     <Stack screenOptions={groupedScreenOptions(colors)}>
       <Stack.Screen name="index" options={{ title: "Πρόγραμμα" }} />
+      <Stack.Screen name="[id]" options={{ title: "", headerLargeTitleEnabled: false }} />
     </Stack>
   );
 }
