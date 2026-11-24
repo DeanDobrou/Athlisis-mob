@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { showActionSheet } from "@/components/action-sheet";
 import { Badge } from "@/components/badge";
@@ -9,6 +9,7 @@ import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
 import { FormMessage } from "@/components/form-screen";
 import { HeaderButton } from "@/components/header-button";
+import { LoadingView } from "@/components/loading-view";
 import { Divider, LinkRow, ValueRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { Segmented } from "@/components/segmented";
@@ -47,26 +48,16 @@ function period(start: string, end: string | null): string {
 /** The Συνδρομή sheet, over any admin tab: one membership, `id` in the address. */
 export default function MembershipScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const colors = useColors();
   const { data, error, refresh } = useAdminData<MembershipSheet>(`/api/admin/memberships/${id}`);
   if (data) return <Sheet sheet={data} refresh={refresh} />;
 
   return (
-    <View style={styles.waiting}>
+    <>
       <Stack.Screen
         options={{ headerLeft: () => <HeaderButton kind="cancel" onPress={() => router.back()} /> }}
       />
-      {error ? (
-        <>
-          <Text selectable style={[typography.body, styles.center, { color: colors.textMuted }]}>
-            {error}
-          </Text>
-          <TextLink label="Δοκίμασε ξανά" onPress={() => void refresh()} />
-        </>
-      ) : (
-        <ActivityIndicator />
-      )}
-    </View>
+      <LoadingView error={error} onRetry={() => void refresh()} />
+    </>
   );
 }
 
@@ -463,8 +454,6 @@ function Footnote({ children }: { children: string | string[] }) {
 }
 
 const styles = StyleSheet.create({
-  waiting: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
-  center: { textAlign: "center" },
   content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xl * 2 },
   card: { gap: spacing.md, padding: spacing.lg, borderRadius: 14, borderCurve: "continuous" },
   head: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },

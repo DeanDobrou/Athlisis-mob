@@ -38,7 +38,6 @@ export function Badge({ label, tone }: { label: string; tone: BadgeTone }) {
 
 const styles = StyleSheet.create({
   badge: {
-    alignSelf: "flex-start",
     fontWeight: "700",
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,

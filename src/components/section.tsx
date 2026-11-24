@@ -11,9 +11,19 @@ export function Section({ title, children }: { title?: string; children: ReactNo
 
   return (
     <View style={styles.section}>
-      <Text style={[typography.footnote, styles.header, { color: colors.textMuted }]}>{title}</Text>
+      <SectionTitle>{title}</SectionTitle>
       {group}
     </View>
+  );
+}
+
+/** A Section's small heading, for a run of cards under one title. */
+export function SectionTitle({ children }: { children: string }) {
+  const colors = useColors();
+  return (
+    <Text accessibilityRole="header" style={[typography.footnote, styles.header, { color: colors.textMuted }]}>
+      {children}
+    </Text>
   );
 }
 

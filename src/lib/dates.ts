@@ -86,9 +86,9 @@ export function longDate(day: string): string {
 
 /** The gym trains Monday to Friday. */
 export const WEEKDAYS = ["Δευ", "Τρι", "Τετ", "Πεμ", "Παρ"];
-export const WEEKDAY_NAMES = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή"];
+export const WEEKDAY_NAMES = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο", "Κυριακή"];
 
-/** The full weekday name of a Monday-to-Friday date. */
+/** The full weekday name of a date. */
 export function weekdayName(day: string): string {
   return WEEKDAY_NAMES[(new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7];
 }

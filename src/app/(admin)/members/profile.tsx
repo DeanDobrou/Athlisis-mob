@@ -47,5 +47,5 @@ export default function AdminProfileScreen() {
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.xl },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  title: { flex: 1, gap: spacing.xs },
+  title: { flex: 1, alignItems: "flex-start", gap: spacing.xs },
 });

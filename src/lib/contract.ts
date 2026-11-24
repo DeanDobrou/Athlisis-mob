@@ -82,6 +82,34 @@ export type MembershipDetail = AdminMembership & {
 
 export type MembershipSheet = { membership: MembershipDetail; plans: Plan[] };
 
+export type WeekBooking = {
+  id: string;
+  member_name: string;
+  membership_id: string;
+  unpaid: boolean;
+};
+
+export type ClassRoster = {
+  id: string;
+  start_time: string;
+  end_time: string;
+  capacity: number;
+  status: "scheduled" | "cancelled";
+  types: ClassType[];
+  is_now: boolean;
+  people: WeekBooking[];
+};
+
+export type TodayPay = {
+  membership_id: string;
+  member_name: string;
+  plan_name: string;
+  amount_cents: number;
+  start_time: string;
+};
+
+export type AdminToday = { pays: TodayPay[]; upcoming: ClassRoster[]; finished: ClassRoster[] };
+
 /** lib/members.ts Member, as the member sees their own. */
 export type Profile = {
   id: string;
