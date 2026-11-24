@@ -76,6 +76,15 @@ export default function RootLayout() {
                 title: "Μετακίνηση",
               }}
             />
+            <Stack.Screen
+              name="add/[session]"
+              options={{
+                ...groupedScreenOptions(colors),
+                ...modalOptions,
+                headerShown: true,
+                title: "Προσθήκη μέλους",
+              }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && role === "member"}>
             <Stack.Screen name="(tabs)" />

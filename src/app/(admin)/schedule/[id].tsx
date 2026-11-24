@@ -157,6 +157,15 @@ export default function ClassScreen() {
               );
             })
           )}
+          {changeable && (
+            <>
+              <Divider />
+              <LinkRow
+                label="Προσθήκη μέλους"
+                onPress={() => router.push({ pathname: "/add/[session]", params: { session: c.id } })}
+              />
+            </>
+          )}
         </Section>
         {c.people.length > 0 && (changeable || c.people.some((p) => p.unpaid)) && (
           <Text style={[typography.footnote, styles.footnote, { color: colors.textMuted }]}>

@@ -108,6 +108,21 @@ export type AdminWeek = { start: string; classes: WeekClass[] };
 
 export type ClassDetail = WeekClass & { notes: string | null };
 
+export type Candidate = {
+  user_id: string;
+  member_name: string;
+  first_name: string;
+  last_name: string;
+  status: "ok" | "booked" | "owes" | "same_day" | "never" | "free" | "overlap" | "no_coverage";
+  owed?: { id: string; amount_cents: number };
+  opens?: { id: string; name: string; price_cents: number };
+  overlap?: string;
+};
+
+export type CandidatesReply = { candidates: Candidate[] };
+
+export type AdminBookReply = { id: string; membership_id: string; created_membership: boolean };
+
 export type MoveTargets = {
   booking: { id: string; member_name: string; session_id: string };
   classes: WeekClass[];

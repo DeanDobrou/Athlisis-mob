@@ -7,7 +7,7 @@ import { Badge } from "@/components/badge";
 import { ClassSummary, Places } from "@/components/class-summary";
 import { FormMessage } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
-import { Divider } from "@/components/rows";
+import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
 import { useAdminData } from "@/lib/admin";
@@ -138,6 +138,7 @@ function ClassCard({
   onToggle: () => void;
 }) {
   const colors = useColors();
+  const router = useRouter();
   const booked = c.people.length;
 
   return (
@@ -178,6 +179,15 @@ function ClassCard({
             </View>
           ))
         ))}
+      {open && (phase === "upcoming" || phase === "now") && (
+        <>
+          <Divider />
+          <LinkRow
+            label="Προσθήκη μέλους"
+            onPress={() => router.push({ pathname: "/add/[session]", params: { session: c.id } })}
+          />
+        </>
+      )}
     </Section>
   );
 }
