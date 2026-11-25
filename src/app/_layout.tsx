@@ -85,6 +85,10 @@ export default function RootLayout() {
                 title: "Προσθήκη μέλους",
               }}
             />
+            <Stack.Screen
+              name="member-form"
+              options={{ ...groupedScreenOptions(colors), ...modalOptions, headerShown: true }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && role === "member"}>
             <Stack.Screen name="(tabs)" />

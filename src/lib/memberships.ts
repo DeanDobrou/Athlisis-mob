@@ -1,5 +1,13 @@
 import type { BadgeTone } from "@/components/badge";
-import type { Membership, MembershipDetail, MembershipState, PaymentMethod, Plan } from "@/lib/contract";
+import type {
+  AdminMember,
+  AdminMembership,
+  Membership,
+  MembershipDetail,
+  MembershipState,
+  PaymentMethod,
+  Plan,
+} from "@/lib/contract";
 import { longDate, shortDate } from "@/lib/dates";
 
 const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
@@ -115,4 +123,56 @@ export function preview(m: MembershipDetail, plans: Plan[], planId?: string) {
     visits: plan.visits === null ? null : Math.max(0, plan.visits - m.bookings_held),
     ofVisits: plan.visits,
   };
+}
+
+/**
+ * A member's coverage in one line, as the Μέλη list shows it: a debt first, in
+ * amber (`owes`), then what covers them today, then what they last had.
+ */
+export function memberLine(
+  m: Pick<AdminMember, "owed" | "covering" | "last_plan">,
+  now: string,
+): { text: string; owes: boolean } {
+  if (m.owed) {
+    const since = m.owed.starts_on === now ? "σήμερα" : shortDate(m.owed.starts_on);
+    return { text: `Οφείλει ${euros(m.owed.amount_cents)} · από ${since}`, owes: true };
+  }
+  if (m.covering) {
+    const n = m.covering.visits_remaining;
+    const left =
+      n !== null
+        ? `${n} ${n === 1 ? "επίσκεψη" : "επισκέψεις"} ακόμα`
+        : m.covering.ends_on
+          ? `ως ${shortDate(m.covering.ends_on)}`
+          : "χωρίς λήξη";
+    return { text: `${m.covering.plan_name} · ${left}`, owes: false };
+  }
+  if (m.last_plan) {
+    return { text: `Χωρίς κάλυψη · τελευταίο: ${m.last_plan.plan_name}`, owes: false };
+  }
+  return { text: "Δεν είχε ποτέ συνδρομή", owes: false };
+}
+
+/**
+ * What a membership cost and how it stands, by the server's own state: free,
+ * owed (or only unpaid, once inactive), due on a later day, or paid and how.
+ */
+export function moneyLine(m: AdminMembership): string {
+  const amount = euros(m.amount_cents);
+  if (m.amount_cents === 0) return "Δωρεάν";
+  if (m.paid_on === null) return m.state === "inactive" ? `${amount} · απλήρωτη` : `Οφείλει ${amount}`;
+  const how = m.state === "scheduled" ? "θα πληρώσει" : PAYMENT_METHODS[m.method];
+  return `${amount} · ${how} ${shortDate(m.paid_on)}`;
+}
+
+/**
+ * Which of a member's memberships their card shows: everything not over or
+ * inactive, and the latest that is, for context. `rest` is how many are left
+ * for the history. The server sends them newest first, and the order holds.
+ */
+export function cardMemberships(list: AdminMembership[]) {
+  const over = (m: AdminMembership) => m.state === "completed" || m.state === "inactive";
+  const latestOver = list.find(over);
+  const shown = list.filter((m) => !over(m) || m === latestOver);
+  return { shown, rest: list.length - shown.length };
 }

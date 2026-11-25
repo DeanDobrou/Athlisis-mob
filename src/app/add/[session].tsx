@@ -23,13 +23,10 @@ import type {
 } from "@/lib/contract";
 import { dayMonth, weekdayName } from "@/lib/dates";
 import { euros, PAYMENT_METHODS } from "@/lib/memberships";
+import { match } from "@/lib/search";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 const METHODS = Object.keys(PAYMENT_METHODS) as PaymentMethod[];
-
-/** Greek without its accents, lower case, for a search that ignores τόνοι. */
-const fold = (text: string) =>
-  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ");
 
 /** What each member's line says under their name. */
 function standing(m: Candidate): string {
@@ -102,8 +99,9 @@ export default function AddScreen() {
   const c = cls.data;
   const free = c.capacity - c.people.length;
   const full = free <= 0;
+  const found = match(q);
   const shown = list.data.candidates.filter(
-    (m) => m.status !== "never" && fold(m.member_name).includes(fold(q.trim())),
+    (m) => m.status !== "never" && found(m.member_name),
   );
 
   const book = (userId: string) =>

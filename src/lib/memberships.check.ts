@@ -1,5 +1,14 @@
-// Run: npx tsx src/lib/memberships.check.ts
-import { groupMemberships, payment, periodEnd, preview, standing, stateBadge } from "@/lib/memberships";
+import {
+  cardMemberships,
+  groupMemberships,
+  memberLine,
+  moneyLine,
+  payment,
+  periodEnd,
+  preview,
+  standing,
+  stateBadge,
+} from "@/lib/memberships";
 import type { Membership, MembershipDetail, Plan } from "@/lib/contract";
 
 const check = (ok: boolean, message: string) => {
@@ -89,4 +98,49 @@ check(toPack.visits === 7 && toPack.ofVisits === 10, "a pack's visits less the b
 check(preview(sheet, plans, "two").visits === 0, "never fewer than no visits");
 check(preview(sheet, plans, "year").ends === "2027-10-19", "a yearly plan ends a year from the same start");
 
-console.log("membership checks passed");
+const plain = { owed: null, covering: null, last_plan: null };
+const month = { plan_name: "3 per week", starts_on: "2026-10-01", ends_on: "2026-11-01", visits_remaining: null };
+check(
+  memberLine({ ...plain, owed: { id: "1", amount_cents: 6000, starts_on: now }, covering: month }, now).owes,
+  "a debt comes first, even with cover",
+);
+check(
+  memberLine({ ...plain, owed: { id: "1", amount_cents: 6000, starts_on: "2026-10-01" } }, now).text.endsWith("από 1/10"),
+  "an older debt says since when",
+);
+check(memberLine({ ...plain, covering: month }, now).text === "3 per week · ως 1/11", "cover until its end");
+check(
+  memberLine({ ...plain, covering: { ...month, ends_on: null, visits_remaining: 1 } }, now).text === "3 per week · 1 επίσκεψη ακόμα",
+  "a pack counts its visits",
+);
+check(memberLine({ ...plain, last_plan: { plan_name: "3 per week", starts_on: "2026-01-01" } }, now).text.startsWith("Χωρίς κάλυψη"), "lapsed");
+check(memberLine(plain, now).text === "Δεν είχε ποτέ συνδρομή", "never had one");
+
+// A member's card: what still matters, and the latest finished one for context.
+const row = (id: string, state: MembershipDetail["state"]): MembershipDetail => ({ ...sheet, id, state });
+const onCard = cardMemberships([
+  row("next", "upcoming"),
+  row("now", "active"),
+  row("owed", "unpaid"),
+  row("last", "completed"),
+  row("older", "completed"),
+  row("off", "inactive"),
+]);
+check(onCard.shown.map((m) => m.id).join() === "next,now,owed,last", "current ones and the latest finished, newest first");
+check(onCard.rest === 2, "the rest wait in the history");
+check(cardMemberships([]).rest === 0, "nothing to show, nothing left");
+
+check(moneyLine({ ...sheet, amount_cents: 0 }) === "Δωρεάν", "a free one is Δωρεάν");
+check(moneyLine({ ...sheet, paid_on: null }).startsWith("Οφείλει"), "an unpaid one is owed");
+check(
+  moneyLine({ ...sheet, paid_on: null, state: "inactive" }).endsWith("· απλήρωτη"),
+  "an inactive unpaid one is not a debt",
+);
+check(
+  moneyLine({ ...sheet, paid_on: "2026-10-30", state: "scheduled" }).endsWith("θα πληρώσει 30/10"),
+  "a later pay date",
+);
+check(
+  moneyLine({ ...sheet, paid_on: "2026-10-01", state: "completed" }).endsWith("Μετρητά 1/10"),
+  "paid, with how and when",
+);

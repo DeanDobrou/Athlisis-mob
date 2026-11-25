@@ -4,14 +4,17 @@ import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 import { spacing, useColors } from "@/lib/theme";
 
 const KINDS = {
-  cancel: { label: "Άκυρο", icon: { ios: "xmark", android: "close", web: "close" } },
-  save: { label: "Αποθήκευση", icon: { ios: "checkmark", android: "check", web: "check" } },
+  cancel: { label: "Άκυρο", size: 22, icon: { ios: "xmark", android: "close", web: "close" } },
+  save: { label: "Αποθήκευση", size: 22, icon: { ios: "checkmark", android: "check", web: "check" } },
+  // A filled circle, a little larger, so it reads as the screen's main button.
+  add: {
+    label: "Προσθήκη",
+    size: 28,
+    icon: { ios: "plus.circle.fill", android: "add_circle", web: "add_circle" },
+  },
+  edit: { label: "Επεξεργασία", size: 22, icon: { ios: "pencil", android: "edit", web: "edit" } },
 } as const;
 
-/**
- * A modal's ✕ or ✓ in the nav bar, named for screen readers, dimmed when
- * disabled, with a spinner while pending.
- */
 export function HeaderButton({
   kind,
   onPress,
@@ -38,7 +41,7 @@ export function HeaderButton({
     >
       <SymbolView
         name={KINDS[kind].icon}
-        size={22}
+        size={KINDS[kind].size}
         tintColor={kind === "save" ? colors.primary : colors.text}
       />
     </Pressable>

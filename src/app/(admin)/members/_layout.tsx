@@ -8,6 +8,8 @@ export default function MembersLayout() {
   return (
     <Stack screenOptions={groupedScreenOptions(colors)}>
       <Stack.Screen name="index" options={{ title: "Μέλη" }} />
+      <Stack.Screen name="[id]" options={{ title: "", headerLargeTitleEnabled: false }} />
+      <Stack.Screen name="history/[id]" options={{ title: "Συνδρομές", headerLargeTitleEnabled: false }} />
       <Stack.Screen
         name="profile"
         options={{ title: "Το προφίλ μου", headerLargeTitleEnabled: false }}

@@ -130,6 +130,37 @@ export type MoveTargets = {
 
 export type CancelBookingReply = { membership_id: string; unpaid_left_cents: number | null };
 
+export type AdminMember = {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  phone: string | null;
+  role: "member" | "admin";
+  status: "active" | "inactive";
+  date_of_birth: string | null;
+  created_at: string;
+  covering: {
+    plan_name: string;
+    starts_on: string;
+    ends_on: string | null;
+    visits_remaining: number | null;
+  } | null;
+  owed: { id: string; amount_cents: number; starts_on: string } | null;
+  last_plan: { plan_name: string; starts_on: string } | null;
+  last_visit: string | null;
+};
+
+export type ListedMember = AdminMember & { quiet: boolean };
+
+export type AdminMembers = { members: ListedMember[] };
+
+export type MemberCard = { member: AdminMember; memberships: AdminMembership[] };
+
+export type NewMemberReply = { id: string; welcome: "sent" | "failed" | null };
+
+export type NoticeReply = { notice: string };
+
 export type TodayPay = {
   membership_id: string;
   member_name: string;
