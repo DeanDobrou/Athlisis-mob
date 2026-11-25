@@ -8,7 +8,7 @@ import type {
   PaymentMethod,
   Plan,
 } from "@/lib/contract";
-import { longDate, shortDate } from "@/lib/dates";
+import { addDays, longDate, shortDate } from "@/lib/dates";
 
 const money = new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" });
 
@@ -175,4 +175,54 @@ export function cardMemberships(list: AdminMembership[]) {
   const latestOver = list.find(over);
   const shown = list.filter((m) => !over(m) || m === latestOver);
   return { shown, rest: list.length - shown.length };
+}
+
+/**
+ * A Συνδρομές row's line and button: a debt to collect, under Λήγουν the end
+ * to renew from, otherwise the money with no button. `warn` lines are amber.
+ */
+export function listLine(
+  m: AdminMembership,
+  renewing: boolean,
+  now: string,
+): { text: string; warn: boolean; action: "collect" | "renew" | null } {
+  if (m.state === "unpaid") return { text: `Οφείλει ${euros(m.amount_cents)}`, warn: true, action: "collect" };
+  if (!renewing) return { text: moneyLine(m), warn: false, action: null };
+  const n = m.visits_remaining;
+  const text = m.ends_on
+    ? `${m.ends_on < now ? "Έληξε" : "Λήγει"} ${shortDate(m.ends_on)}`
+    : n === 0
+      ? "Τελείωσαν οι επισκέψεις"
+      : `${n} ${n === 1 ? "επίσκεψη" : "επισκέψεις"} ακόμα`;
+  return { text, warn: true, action: "renew" };
+}
+
+/** How a new membership is paid, as its form offers it. */
+export type PayChoice = "today" | "end" | "date" | "unpaid";
+
+/**
+ * A new membership's payment, as its form offers and sends it: the `choices`,
+ * the one in force for the `pick`, the `fields` to send (collected today, a
+ * later pay date, or nothing, which leaves it owed) and the first day a pay
+ * date may be. A pay date must be after today, or it would read as money
+ * already taken: so paying at the end is offered only for an end still to
+ * come, a pick no longer offered falls back to owed, and so does a day picked
+ * that is not after today. A free one is stored paid either way.
+ */
+export function newPayment(
+  pick: PayChoice,
+  { ends, payDay, free, now }: { ends: string | null; payDay: string; free: boolean; now: string },
+) {
+  const endLater = ends !== null && ends > now ? ends : null;
+  const choices: { key: PayChoice; label: string }[] = [
+    { key: "today", label: "Πληρώθηκε σήμερα" },
+    ...(endLater ? [{ key: "end" as const, label: `Θα πληρώσει στη λήξη, ${longDate(endLater)}` }] : []),
+    { key: "date", label: "Άλλη ημερομηνία" },
+    { key: "unpaid", label: "Ανεξόφλητη" },
+  ];
+  const chosen = choices.some((c) => c.key === pick) ? pick : "unpaid";
+  const later = chosen === "end" ? endLater : chosen === "date" && payDay > now ? payDay : null;
+  const fields: { paid: true } | { paid_on: string } | Record<string, never> =
+    free || chosen === "today" ? { paid: true } : later ? { paid_on: later } : {};
+  return { choices, chosen, fields, firstPayDay: addDays(now, 1) };
 }

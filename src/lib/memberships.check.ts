@@ -1,13 +1,16 @@
 import {
   cardMemberships,
   groupMemberships,
+  listLine,
   memberLine,
   moneyLine,
+  newPayment,
   payment,
   periodEnd,
   preview,
   standing,
   stateBadge,
+  type PayChoice,
 } from "@/lib/memberships";
 import type { Membership, MembershipDetail, Plan } from "@/lib/contract";
 
@@ -144,3 +147,31 @@ check(
   moneyLine({ ...sheet, paid_on: "2026-10-01", state: "completed" }).endsWith("Μετρητά 1/10"),
   "paid, with how and when",
 );
+
+// A new membership's payment, as its form offers and sends it, on 13/10.
+const pay = (pick: PayChoice, ends: string | null, { free = false, payDay = "2026-10-20" } = {}) =>
+  newPayment(pick, { ends, payDay, free, now });
+const sent = (p: ReturnType<typeof pay>) => JSON.stringify(p.fields);
+check(sent(pay("today", "2026-11-13")) === JSON.stringify({ paid: true }), "paid today is collected");
+check(sent(pay("end", "2026-11-13")) === JSON.stringify({ paid_on: "2026-11-13" }), "paying at a later end sends that day");
+const pastEnd = pay("end", "2026-10-01");
+check(!pastEnd.choices.some((c) => c.key === "end"), "an end already past is not offered");
+check(pastEnd.chosen === "unpaid" && sent(pastEnd) === "{}", "picked before the end moved back, it is owed, never paid");
+check(pay("end", now).chosen === "unpaid", "an end today is not offered either");
+check(pay("end", null).chosen === "unpaid", "a pack has no end to pay at");
+check(sent(pay("date", null)) === JSON.stringify({ paid_on: "2026-10-20" }), "a day picked is sent");
+check(sent(pay("date", null, { payDay: now })) === "{}", "a day picked that is not after today leaves it owed");
+check(pay("date", null).firstPayDay === "2026-10-14", "the first day to pick is tomorrow");
+check(sent(pay("unpaid", "2026-11-13")) === "{}", "unpaid sends nothing");
+check(sent(pay("unpaid", null, { free: true })) === JSON.stringify({ paid: true }), "a free one is stored paid either way");
+
+// A Συνδρομές row: its line and its button, on 13/10.
+const owedRow = listLine({ ...sheet, state: "unpaid" }, true, now);
+check(owedRow.text.startsWith("Οφείλει") && owedRow.action === "collect", "a debt is collected, even under Λήγουν");
+const ends = (extra: Partial<MembershipDetail>) => listLine({ ...sheet, state: "active", ...extra }, true, now);
+check(ends({ ends_on: "2026-11-01" }).text === "Λήγει 1/11" && ends({}).action === "renew", "under Λήγουν, its end to renew from");
+check(ends({ ends_on: "2026-10-10" }).text === "Έληξε 10/10", "an end already past");
+check(ends({ ends_on: null, visits_remaining: 2 }).text === "2 επισκέψεις ακόμα", "a pack counts its visits");
+check(ends({ ends_on: null, visits_remaining: 0 }).text === "Τελείωσαν οι επισκέψεις", "a used-up pack");
+const plainRow = listLine({ ...sheet, state: "active", paid_on: "2026-10-01" }, false, now);
+check(plainRow.text.endsWith("Μετρητά 1/10") && !plainRow.warn && plainRow.action === null, "elsewhere the money, no button");

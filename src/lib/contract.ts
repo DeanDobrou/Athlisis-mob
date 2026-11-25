@@ -155,6 +155,15 @@ export type ListedMember = AdminMember & { quiet: boolean };
 
 export type AdminMembers = { members: ListedMember[] };
 
+export type ListedMembership = AdminMembership & { user_id: string };
+
+export type CurrentMembership = ListedMembership & { ending: number | null };
+
+export type CurrentMemberships = {
+  memberships: CurrentMembership[];
+  month: { cents: number; payments: number };
+};
+
 export type MemberCard = { member: AdminMember; memberships: AdminMembership[] };
 
 export type NewMemberReply = { id: string; welcome: "sent" | "failed" | null };
@@ -188,9 +197,6 @@ export type SyncData = {
   memberships?: Membership[];
   profile?: Profile;
 };
-
-/** GET /api/user-profile/memberships: one page of history. */
-export type HistoryPage = { memberships: PastMembership[]; next: string | null };
 
 /** POST /api/auth/login: signed in, or a first password to choose. */
 export type LoginReply = { token: string } | { setPasswordToken: string };

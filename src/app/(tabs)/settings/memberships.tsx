@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
-import { api, errorMessage } from "@/lib/api";
-import type { HistoryPage, Membership, PastMembership } from "@/lib/contract";
+import type { Membership, PastMembership } from "@/lib/contract";
 import { longDate, today } from "@/lib/dates";
 import { euros, groupMemberships, PAYMENT_METHODS, standing } from "@/lib/memberships";
+import { usePages } from "@/lib/pages";
 import { refreshSchedule, useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -16,49 +16,14 @@ type Line = { text: string; tone?: "muted" | "warning" | "danger" };
 export default function MembershipsScreen() {
   const colors = useColors();
   const { memberships } = useSchedule();
-  const [history, setHistory] = useState<PastMembership[]>([]);
-  const [next, setNext] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  // The failed request's message and page, so retrying asks for that same page again.
-  const [error, setError] = useState<{ message: string; before: string | null } | null>(null);
-  // Counts fresh starts, so a page still loading for a list a refresh replaced is dropped
-  // instead of being added after the new first page.
-  const starts = useRef(0);
+  const history = usePages<PastMembership>("/api/user-profile/memberships");
   const now = today();
 
-  /** Fetches the first page of history, or the page after `before`, and shows it when it lands. */
-  function fetchPage(before: string | null) {
-    if (before === null) starts.current += 1;
-    const start = starts.current;
-    const current = () => start === starts.current;
-    return api<HistoryPage>(
-      "/api/user-profile/memberships" + (before ? `?before=${encodeURIComponent(before)}` : ""),
-    )
-      .then(
-        (page) => {
-          if (!current()) return;
-          setHistory((shown) => (before ? [...shown, ...page.memberships] : page.memberships));
-          setNext(page.next);
-        },
-        (e: unknown) => {
-          if (current()) setError({ message: errorMessage(e), before });
-        },
-      )
-      .finally(() => {
-        if (current()) setLoading(false);
-      });
-  }
-
-  function load(before: string | null) {
-    setLoading(true);
-    setError(null);
-    return fetchPage(before);
-  }
-
-  // The first page; `loading` already starts true.
+  // The first page, on opening; pulling down loads it again.
+  const loadHistory = history.refresh;
   useEffect(() => {
-    void fetchPage(null);
-  }, []);
+    void loadHistory();
+  }, [loadHistory]);
 
   const groups = memberships && groupMemberships(memberships, now);
   const owed = (m: Membership): Line[] =>
@@ -66,7 +31,7 @@ export default function MembershipsScreen() {
 
   return (
     <TabScroll
-      onRefresh={() => Promise.all([refreshSchedule(), load(null)])}
+      onRefresh={() => Promise.all([refreshSchedule(), history.refresh()])}
       contentContainerStyle={styles.content}
     >
       {groups && (
@@ -123,7 +88,7 @@ export default function MembershipsScreen() {
       )}
 
       <Section title="Ιστορικό">
-        {history.map((m) => (
+        {(history.rows ?? []).map((m) => (
           <Row
             key={m.id}
             title={m.plan_name}
@@ -144,31 +109,31 @@ export default function MembershipsScreen() {
             ]}
           />
         ))}
-        {loading ? (
+        {history.loading || (!history.rows && !history.error) ? (
           <View style={styles.row}>
             <ActivityIndicator />
           </View>
-        ) : error ? (
+        ) : history.error ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => void load(error.before)}
+            onPress={() => void history.retry()}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.accent }]}
           >
             <Text selectable style={[typography.subhead, { color: colors.destructive }]}>
-              {error.message}
+              {history.error}
             </Text>
             <Text style={[typography.body, { color: colors.text }]}>Δοκίμασε ξανά</Text>
           </Pressable>
-        ) : next ? (
+        ) : history.next ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => void load(next)}
+            onPress={history.loadMore}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.accent }]}
           >
             <Text style={[typography.body, { color: colors.text }]}>Περισσότερα</Text>
           </Pressable>
         ) : (
-          history.length === 0 && <Row title="Δεν υπάρχει ιστορικό ακόμη." lines={[]} muted />
+          history.rows?.length === 0 && <Row title="Δεν υπάρχει ιστορικό ακόμη." lines={[]} muted />
         )}
       </Section>
     </TabScroll>

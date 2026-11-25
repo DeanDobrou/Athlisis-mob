@@ -16,7 +16,7 @@ import type { AdminMembers, ListedMember } from "@/lib/contract";
 import { shortDate, today } from "@/lib/dates";
 import { memberLine } from "@/lib/memberships";
 import { refreshSchedule, useSchedule } from "@/lib/schedule";
-import { match } from "@/lib/search";
+import { memberMatches } from "@/lib/search";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 type Line = { text: string; owes: boolean };
@@ -58,10 +58,8 @@ export default function MembersScreen() {
   const { data, error, refresh } = useAdminData<AdminMembers>("/api/admin/members");
   const now = today();
   const chip = FILTERS[filter];
-  const found = match(q);
-  const shown = data?.members.filter(
-    (m) => chip.test(m) && found(`${m.first_name} ${m.last_name} ${m.email}`),
-  );
+  const found = memberMatches(q);
+  const shown = data?.members.filter((m) => chip.test(m) && found(m));
 
   return (
     <TabScroll onRefresh={() => Promise.all([refresh(), refreshSchedule()])} contentContainerStyle={styles.content}>

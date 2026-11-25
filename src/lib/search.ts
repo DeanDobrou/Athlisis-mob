@@ -6,3 +6,10 @@ export function match(q: string) {
   const wanted = fold(q.trim());
   return (text: string) => fold(text).includes(wanted);
 }
+
+/** A test for a member whose name or email contains `q`, read as `match` reads it. */
+export function memberMatches(q: string) {
+  const found = match(q);
+  return (m: { first_name: string; last_name: string; email: string }) =>
+    found(`${m.first_name} ${m.last_name} ${m.email}`);
+}

@@ -1,11 +1,12 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
 import { HeaderButton } from "@/components/header-button";
 import { LoadingView } from "@/components/loading-view";
+import { Pill } from "@/components/pill";
 import { Divider } from "@/components/rows";
 import { Section } from "@/components/section";
 import { Segmented } from "@/components/segmented";
@@ -211,7 +212,7 @@ export default function AddScreen() {
     return (
       <Pill
         label={label}
-        tone={m.status === "owes" ? "warning" : "outline"}
+        tone={m.status === "owes" ? "warningOutline" : "outline"}
         expanded={open === m.user_id}
         onPress={() => toggle(m.user_id)}
       />
@@ -314,42 +315,6 @@ export default function AddScreen() {
   );
 }
 
-/** A small rounded button at a row's end; with no `onPress` it only says why not. */
-function Pill({
-  label,
-  tone = "muted",
-  expanded,
-  onPress,
-}: {
-  label: string;
-  tone?: "primary" | "outline" | "warning" | "muted";
-  expanded?: boolean;
-  onPress?: () => void;
-}) {
-  const colors = useColors();
-  const look = {
-    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-    outline: { bg: colors.surface, fg: colors.text, border: colors.text },
-    warning: { bg: colors.surface, fg: colors.warning, border: colors.warning },
-    muted: { bg: colors.groupedBackground, fg: colors.textMuted, border: colors.groupedBackground },
-  }[tone];
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !onPress, expanded }}
-      disabled={!onPress}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.pill,
-        { backgroundColor: look.bg, borderColor: look.border, opacity: pressed ? 0.7 : 1 },
-      ]}
-    >
-      <Text style={[typography.subhead, styles.semibold, { color: look.fg }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xl * 2 },
   head: { gap: 2 },
@@ -372,12 +337,5 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
-  },
-  pill: {
-    height: 40,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    borderWidth: 1.5,
-    borderRadius: 20,
   },
 });

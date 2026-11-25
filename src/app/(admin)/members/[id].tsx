@@ -168,6 +168,11 @@ export default function MemberScreen() {
             />
           </>
         )}
+        <Divider />
+        <LinkRow
+          label="Νέα συνδρομή"
+          onPress={() => router.push({ pathname: "/membership-form", params: { member: m.id } })}
+        />
       </Section>
 
       <Section title="Στοιχεία">
