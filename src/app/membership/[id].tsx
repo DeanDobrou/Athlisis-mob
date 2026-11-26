@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -6,8 +6,7 @@ import { showActionSheet } from "@/components/action-sheet";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { DateField } from "@/components/date-field";
-import { FormMessage } from "@/components/form-screen";
-import { HeaderButton } from "@/components/header-button";
+import { FormHeader, FormMessage } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
 import { PlanPicker } from "@/components/plan-picker";
 import { Divider, LinkRow, ValueRow } from "@/components/rows";
@@ -45,9 +44,7 @@ export default function MembershipScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{ headerLeft: () => <HeaderButton kind="cancel" onPress={() => router.back()} /> }}
-      />
+      <FormHeader />
       <LoadingView error={error} onRetry={() => void refresh()} />
     </>
   );
@@ -193,22 +190,11 @@ function Sheet({
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
     >
-      <Stack.Screen
-        options={{
-          // Picked something, or a request is out: only ✕ closes it.
-          gestureEnabled: !changed && payDay === null && !pending,
-          headerLeft: () => (
-            <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />
-          ),
-          headerRight: () => (
-            <HeaderButton
-              kind="save"
-              onPress={() => patch({}, goBack)}
-              disabled={!changed}
-              pending={pending}
-            />
-          ),
-        }}
+      {/* Picked something: only ✕ closes it. */}
+      <FormHeader
+        pending={pending}
+        keep={changed || payDay !== null}
+        save={{ onPress: () => patch({}, goBack), disabled: !changed }}
       />
       <FormMessage error={error} />
 

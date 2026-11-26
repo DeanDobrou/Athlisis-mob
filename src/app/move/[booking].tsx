@@ -1,8 +1,7 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { FormMessage } from "@/components/form-screen";
-import { HeaderButton } from "@/components/header-button";
+import { FormHeader, FormMessage } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section } from "@/components/section";
@@ -26,16 +25,7 @@ export default function MoveScreen() {
   const goBack = useGoBack();
   const { data, error, refresh } = useAdminData<MoveTargets>(`/api/admin/bookings/${booking}/targets`);
   const { pending, error: moveError, run } = useAction();
-  const header = (
-    <Stack.Screen
-      options={{
-        gestureEnabled: !pending,
-        headerLeft: () => (
-          <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />
-        ),
-      }}
-    />
-  );
+  const header = <FormHeader pending={pending} />;
   if (!data) {
     return (
       <>

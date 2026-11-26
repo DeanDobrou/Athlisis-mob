@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 
 import { spacing, typography, useColors } from "@/lib/theme";
@@ -15,8 +16,6 @@ export function FilterChips<K extends string>({
   value: K;
   onChange: (key: K) => void;
 }) {
-  const colors = useColors();
-
   return (
     <ScrollView
       horizontal
@@ -24,33 +23,60 @@ export function FilterChips<K extends string>({
       style={styles.strip}
       contentContainerStyle={styles.row}
     >
-      {options.map((option) => {
-        const on = option.key === value;
-        const ink = on ? colors.onPrimary : colors.text;
-        return (
-          <Pressable
-            key={option.key}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(option.key)}
-            style={({ pressed }) => [
-              styles.chip,
-              {
-                backgroundColor: on ? colors.primary : pressed ? colors.accent : colors.surface,
-                borderColor: on ? colors.primary : colors.border,
-              },
-            ]}
-          >
-            <Text style={[typography.subhead, styles.label, { color: ink }]}>
-              {option.label}
-              {option.count !== undefined && (
-                <Text style={styles.count}> {option.count}</Text>
-              )}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {options.map((option) => (
+        <Chip
+          key={option.key}
+          label={option.label}
+          count={option.count}
+          on={option.key === value}
+          onPress={() => onChange(option.key)}
+        />
+      ))}
     </ScrollView>
+  );
+}
+
+/**
+ * One pill, filled when `on`. `before` sits ahead of the label (a class type's
+ * colour dot) and a `count` follows it, a little lighter. As a `checkbox` it
+ * reads as ticked or not, otherwise as a button that is selected or not.
+ */
+export function Chip({
+  label,
+  on,
+  onPress,
+  before,
+  count,
+  checkbox = false,
+}: {
+  label: string;
+  on: boolean;
+  onPress: () => void;
+  before?: ReactNode;
+  count?: number;
+  checkbox?: boolean;
+}) {
+  const colors = useColors();
+
+  return (
+    <Pressable
+      accessibilityRole={checkbox ? "checkbox" : "button"}
+      accessibilityState={checkbox ? { checked: on } : { selected: on }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: on ? colors.primary : pressed ? colors.accent : colors.surface,
+          borderColor: on ? colors.primary : colors.border,
+        },
+      ]}
+    >
+      {before}
+      <Text style={[typography.subhead, styles.label, { color: on ? colors.onPrimary : colors.text }]}>
+        {label}
+        {count !== undefined && <Text style={styles.count}> {count}</Text>}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -59,7 +85,9 @@ const styles = StyleSheet.create({
   row: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   chip: {
     height: 40,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     paddingHorizontal: 14,
     borderWidth: 1,
     borderRadius: 20,

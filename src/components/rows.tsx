@@ -4,6 +4,7 @@ import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
 
+import { Stepper } from "@/components/stepper";
 import { sitePage } from "@/lib/api";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -81,7 +82,7 @@ export function SwitchRow({
   const colors = useColors();
 
   return (
-    <View style={[styles.row, styles.switchRow]}>
+    <View style={[styles.row, styles.controlRow]}>
       <Text style={[typography.body, styles.grow, { color: colors.text }]}>{label}</Text>
       <Switch
         accessibilityLabel={label}
@@ -92,6 +93,28 @@ export function SwitchRow({
         ios_backgroundColor={colors.chip}
         thumbColor={process.env.EXPO_OS === "android" ? "#FFFFFF" : undefined}
       />
+    </View>
+  );
+}
+
+/** A row that sets a number with − and +, from `min` up. */
+export function StepperRow({
+  label,
+  value,
+  onChange,
+  min,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+}) {
+  const colors = useColors();
+
+  return (
+    <View style={[styles.row, styles.controlRow]}>
+      <Text style={[typography.body, styles.grow, { color: colors.text }]}>{label}</Text>
+      <Stepper label={label} value={value} onChange={onChange} min={min} />
     </View>
   );
 }
@@ -128,7 +151,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  switchRow: { minHeight: 52, paddingVertical: spacing.sm, paddingRight: spacing.md },
+  // A row ending in a switch or a stepper, which bring their own height.
+  controlRow: { minHeight: 52, paddingVertical: spacing.sm, paddingRight: spacing.md },
   grow: { flex: 1 },
   value: { flex: 1, textAlign: "right" },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.lg },

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { showActionSheet, type SheetAction } from "@/components/action-sheet";
@@ -6,16 +6,18 @@ import { Avatar } from "@/components/avatar";
 import { Badge } from "@/components/badge";
 import { PhaseBadge } from "@/components/class-summary";
 import { FormMessage } from "@/components/form-screen";
+import { HeaderButton } from "@/components/header-button";
 import { LoadingView } from "@/components/loading-view";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
 import { showToast } from "@/components/toast";
 import { TypeNames } from "@/components/type-names";
+import { useAction, useGoBack } from "@/lib/action";
 import { refreshAdminScreen, useAdminData } from "@/lib/admin";
 import { api, errorMessage } from "@/lib/api";
 import { useClock } from "@/lib/clock";
-import type { CancelBookingReply, ClassDetail, WeekBooking } from "@/lib/contract";
+import type { CancelBookingReply, ClassDetail, NoticeReply, WeekBooking } from "@/lib/contract";
 import { dayMonth, weekdayName } from "@/lib/dates";
 import { euros } from "@/lib/memberships";
 import { spacing, typography, useColors } from "@/lib/theme";
@@ -27,6 +29,8 @@ export default function ClassScreen() {
   const router = useRouter();
   const clock = useClock();
   const { data: c, error, refresh } = useAdminData<ClassDetail>(`/api/admin/sessions/${id}`);
+  const { run } = useAction();
+  const goBack = useGoBack();
   if (!c) return <LoadingView error={error} onRetry={() => void refresh()} />;
 
   const phase = classPhase(c, clock);
@@ -62,6 +66,48 @@ export default function ClassScreen() {
     );
   }
 
+  // One at a time, so a second tap cannot copy the class twice.
+  const act = (path: "copy" | "cancel" | "restore") =>
+    void run(() =>
+      api<NoticeReply>(`/api/admin/sessions/${c.id}/${path}`, { method: "POST" }).then(
+        async (reply) => {
+          await refresh();
+          showToast(reply.notice);
+        },
+        (e: unknown) => showToast(errorMessage(e)),
+      ),
+    );
+
+  const askCancel = () =>
+    showActionSheet({
+      title: `Να ακυρωθεί το μάθημα ${c.start_time};`,
+      message:
+        "Ακυρώνονται και οι κρατήσεις του και οι επισκέψεις επιστρέφουν στα μέλη. Ανεξόφλητες συνδρομές που έγιναν μόνο γι' αυτό διαγράφονται. Αν το επαναφέρεις, οι κρατήσεις δεν επιστρέφουν.",
+      actions: [{ label: "Ακύρωση μαθήματος", destructive: true, onPress: () => act("cancel") }],
+    });
+
+  const askDelete = () =>
+    showActionSheet({
+      title: `Διαγραφή του μαθήματος ${c.start_time};`,
+      message: "Γίνεται μόνο για μάθημα χωρίς κρατήσεις.",
+      actions: [
+        {
+          label: "Διαγραφή μαθήματος",
+          destructive: true,
+          onPress: () =>
+            void run(() =>
+              api(`/api/admin/sessions/${c.id}`, { method: "DELETE" }).then(
+                () => {
+                  goBack();
+                  showToast("Το μάθημα διαγράφηκε.");
+                },
+                (e: unknown) => showToast(errorMessage(e)),
+              ),
+            ),
+        },
+      ],
+    });
+
   const open = (person: WeekBooking) => {
     const actions: SheetAction[] = [];
     if (person.unpaid) {
@@ -93,6 +139,16 @@ export default function ClassScreen() {
 
   return (
     <TabScroll onRefresh={refresh} contentContainerStyle={styles.content}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderButton
+              kind="edit"
+              onPress={() => router.push({ pathname: "/class-form", params: { id: c.id } })}
+            />
+          ),
+        }}
+      />
       <View style={styles.head}>
         <View style={styles.titleRow}>
           <Text style={[typography.largeTitle, styles.tabular, { color: colors.text }]}>
@@ -175,6 +231,41 @@ export default function ClassScreen() {
           </Text>
         )}
       </View>
+
+      <Section title="Μάθημα">
+        <LinkRow onPress={() => act("copy")}>
+          <View style={styles.person}>
+            <Text style={[typography.body, { color: colors.text }]}>
+              Αντιγραφή στην επόμενη ελεύθερη ώρα
+            </Text>
+            <Text style={[typography.footnote, { color: colors.textMuted }]}>
+              Ίδιοι τύποι, θέσεις και σημείωση
+            </Text>
+          </View>
+        </LinkRow>
+        {cancelled && (
+          <>
+            <Divider />
+            <LinkRow onPress={() => act("restore")}>
+              <View style={styles.person}>
+                <Text style={[typography.body, { color: colors.text }]}>Επαναφορά μαθήματος</Text>
+                <Text style={[typography.footnote, { color: colors.textMuted }]}>
+                  Οι κρατήσεις που ακυρώθηκαν δεν επιστρέφουν
+                </Text>
+              </View>
+            </LinkRow>
+          </>
+        )}
+        {/* Like the roster, an ended class is a record: cancelling it would undo who came. */}
+        {changeable && (
+          <>
+            <Divider />
+            <LinkRow label="Ακύρωση μαθήματος" destructive onPress={askCancel} />
+          </>
+        )}
+        <Divider />
+        <LinkRow label="Διαγραφή μαθήματος" destructive onPress={askDelete} />
+      </Section>
     </TabScroll>
   );
 }

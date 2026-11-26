@@ -1,10 +1,9 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { DateField } from "@/components/date-field";
-import { FormMessage, ROOM_FOR_RULES, SettingsForm } from "@/components/form-screen";
-import { HeaderButton } from "@/components/header-button";
+import { FormHeader, FormMessage, ROOM_FOR_RULES, SettingsForm } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
 import { PasswordRules } from "@/components/password-rules";
 import { SwitchRow } from "@/components/rows";
@@ -39,12 +38,7 @@ function Edit({ id }: { id: string }) {
   if (data) return <MemberForm member={data.member} />;
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: "Επεξεργασία",
-          headerLeft: () => <HeaderButton kind="cancel" onPress={() => router.back()} />,
-        }}
-      />
+      <FormHeader title="Επεξεργασία" />
       <LoadingView error={error} onRetry={() => void refresh()} />
     </>
   );
@@ -125,13 +119,11 @@ function MemberForm({ member }: { member: AdminMember | null }) {
 
   return (
     <SettingsForm bottomOffset={ROOM_FOR_RULES}>
-      <Stack.Screen
-        options={{
-          title: member ? "Επεξεργασία" : "Νέο μέλος",
-          gestureEnabled: !changed && !pending,
-          headerLeft: () => <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />,
-          headerRight: () => <HeaderButton kind="save" onPress={save} disabled={!ready} pending={pending} />,
-        }}
+      <FormHeader
+        title={member ? "Επεξεργασία" : "Νέο μέλος"}
+        pending={pending}
+        keep={changed}
+        save={{ onPress: save, disabled: !ready }}
       />
       <TextField label="Όνομα" value={first} onChangeText={setFirst} maxLength={100} autoCapitalize="words" error={errorFor("first_name")} />
       <TextField label="Επώνυμο" value={last} onChangeText={setLast} maxLength={100} autoCapitalize="words" error={errorFor("last_name")} />

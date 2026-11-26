@@ -1,7 +1,9 @@
+import { router, Stack } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+import { HeaderButton } from "@/components/header-button";
 import { useTabBarSpace } from "@/components/tab-bar";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -62,6 +64,36 @@ export function SettingsForm({
     >
       {children}
     </KeyboardAwareScrollView>
+  );
+}
+
+/**
+ * A modal's header: Άκυρο, and with `save` the save button. While `pending`,
+ * neither button nor a swipe can close it; with `keep` (unsaved changes) only
+ * Άκυρο can. Without `title` it keeps the one its layout gives.
+ */
+export function FormHeader({
+  title,
+  pending = false,
+  keep = false,
+  save,
+}: {
+  title?: string;
+  pending?: boolean;
+  keep?: boolean;
+  save?: { onPress: () => void; disabled: boolean };
+}) {
+  return (
+    <Stack.Screen
+      options={{
+        ...(title !== undefined && { title }),
+        gestureEnabled: !pending && !keep,
+        headerLeft: () => (
+          <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />
+        ),
+        headerRight: save ? () => <HeaderButton kind="save" {...save} pending={pending} /> : undefined,
+      }}
+    />
   );
 }
 

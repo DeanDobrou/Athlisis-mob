@@ -1,11 +1,10 @@
-import { router, Stack, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import { useRef, useState } from "react";
 import type { TextInput } from "react-native";
 
 import { DateField } from "@/components/date-field";
 import { EmailField } from "@/components/email-field";
-import { FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/components/form-screen";
-import { HeaderButton } from "@/components/header-button";
+import { FormHeader, FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/components/form-screen";
 import { TextField } from "@/components/text-field";
 import { useAction, useGoBack } from "@/lib/action";
 import type { Profile } from "@/lib/contract";
@@ -54,18 +53,7 @@ function ProfileForm({ profile, emailHref }: { profile: Profile; emailHref: Href
 
   return (
     <SettingsForm bottomOffset={ROOM_FOR_BUTTON}>
-      <Stack.Screen
-        options={{
-          // Edits are not swiped away by accident.
-          gestureEnabled: !changed,
-          headerLeft: () => (
-            <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />
-          ),
-          headerRight: () => (
-            <HeaderButton kind="save" onPress={save} disabled={!ready} pending={pending} />
-          ),
-        }}
-      />
+      <FormHeader pending={pending} keep={changed} save={{ onPress: save, disabled: !ready }} />
       <TextField
         label="Όνομα"
         value={firstName}

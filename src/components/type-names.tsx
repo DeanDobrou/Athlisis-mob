@@ -36,7 +36,8 @@ export function TypeNames({
   );
 }
 
-function Dot({ color }: { color: string | null }) {
+/** A class type's colour, as a small dot. */
+export function Dot({ color }: { color: string | null }) {
   return <View style={[styles.dot, { backgroundColor: color ?? "transparent" }]} />;
 }
 

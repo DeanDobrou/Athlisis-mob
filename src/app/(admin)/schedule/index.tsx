@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/button";
 import { ClassSummary, Places } from "@/components/class-summary";
 import { FormMessage } from "@/components/form-screen";
+import { HeaderButton } from "@/components/header-button";
 import { LoadingView } from "@/components/loading-view";
 import { TabScroll } from "@/components/tab-scroll";
 import { showToast } from "@/components/toast";
@@ -29,6 +30,7 @@ import { classPhase, type ClassPhase } from "@/lib/training";
 
 export default function ScheduleScreen() {
   const colors = useColors();
+  const router = useRouter();
   const now = today();
   const clock = useClock();
   const [day, setDay] = useState(() => firstTrainingDay(now));
@@ -63,6 +65,16 @@ export default function ScheduleScreen() {
 
   return (
     <TabScroll onRefresh={refresh} contentContainerStyle={styles.content}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderButton
+              kind="add"
+              onPress={() => router.push({ pathname: "/class-form", params: { day } })}
+            />
+          ),
+        }}
+      />
       <View style={styles.weekNav}>
         <Arrow
           label="Προηγούμενη εβδομάδα"

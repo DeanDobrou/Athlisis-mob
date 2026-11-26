@@ -108,6 +108,13 @@ export type AdminWeek = { start: string; classes: WeekClass[] };
 
 export type ClassDetail = WeekClass & { notes: string | null };
 
+export type ClassChoices = {
+  types: ClassType[];
+  slots: { start: string; end: string }[];
+  /** What a new class starts with, named as a class names them. */
+  default: Pick<ClassDetail, "start_time" | "end_time" | "capacity">;
+};
+
 export type Candidate = {
   user_id: string;
   member_name: string;

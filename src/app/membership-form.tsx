@@ -1,12 +1,11 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { DateField } from "@/components/date-field";
-import { FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/components/form-screen";
-import { HeaderButton } from "@/components/header-button";
+import { FormHeader, FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
 import { PlanPicker } from "@/components/plan-picker";
 import { Divider, LinkRow } from "@/components/rows";
@@ -35,17 +34,7 @@ const STATUSES = [
 /** Cents as the form field writes them, 6000 as 60,00. */
 const amountText = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
-const close = () => router.back();
-const header = (save?: { onPress: () => void; disabled: boolean; pending: boolean }) => (
-  <Stack.Screen
-    options={{
-      title: "Νέα συνδρομή",
-      gestureEnabled: !save?.pending,
-      headerLeft: () => <HeaderButton kind="cancel" onPress={close} disabled={save?.pending} />,
-      headerRight: save ? () => <HeaderButton kind="save" {...save} /> : undefined,
-    }}
-  />
-);
+const TITLE = "Νέα συνδρομή";
 
 /**
  * A new membership, as a modal over the tabs: for `member` when the screen that
@@ -78,7 +67,7 @@ function MemberPicker({ onPick }: { onPick: (id: string) => void }) {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      {header()}
+      <FormHeader title={TITLE} />
       <TextField
         label="Μέλος"
         placeholder="Όνομα ή email"
@@ -141,7 +130,7 @@ function Loader({
   }
   return (
     <>
-      {header()}
+      <FormHeader title={TITLE} />
       <LoadingView
         error={card.error ?? plans.error}
         onRetry={() => {
@@ -211,7 +200,11 @@ function MembershipForm({
 
   return (
     <SettingsForm bottomOffset={ROOM_FOR_BUTTON}>
-      {header({ onPress: save, disabled: amount.trim() === "", pending })}
+      <FormHeader
+        title={TITLE}
+        pending={pending}
+        save={{ onPress: save, disabled: amount.trim() === "" }}
+      />
 
       <Section title="Μέλος">
         <View style={styles.member}>

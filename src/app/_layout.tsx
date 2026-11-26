@@ -93,6 +93,10 @@ export default function RootLayout() {
               name="membership-form"
               options={{ ...groupedScreenOptions(colors), ...modalOptions, headerShown: true }}
             />
+            <Stack.Screen
+              name="class-form"
+              options={{ ...groupedScreenOptions(colors), ...modalOptions, headerShown: true }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && role === "member"}>
             <Stack.Screen name="(tabs)" />

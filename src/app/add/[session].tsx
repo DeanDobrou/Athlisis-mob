@@ -1,10 +1,10 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
-import { HeaderButton } from "@/components/header-button";
+import { FormHeader } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
 import { Pill } from "@/components/pill";
 import { Divider } from "@/components/rows";
@@ -74,14 +74,7 @@ export default function AddScreen() {
   const [taken, setTaken] = useState<{ user: string; membership: string; cents: number } | null>(
     null,
   );
-  const header = (
-    <Stack.Screen
-      options={{
-        gestureEnabled: !pending,
-        headerLeft: () => <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />,
-      }}
-    />
-  );
+  const header = <FormHeader pending={pending} />;
   if (!cls.data || !list.data) {
     return (
       <>
