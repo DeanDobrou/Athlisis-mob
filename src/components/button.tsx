@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 
+import { pressScale } from "@/lib/motion";
 import { radius, spacing, typography, useColors, type Colors } from "@/lib/theme";
 
 type Tone = "primary" | "warning" | "danger" | "dangerOutline" | "plain";
@@ -28,6 +30,7 @@ export function Button({
   tone?: Tone;
 }) {
   const colors = useColors();
+  const reduceMotion = useReducedMotion();
   const fill = FILLS[tone];
   const ink = fill
     ? colors.onPrimary
@@ -41,21 +44,27 @@ export function Button({
       accessibilityState={{ disabled: disabled || pending, busy: pending }}
       disabled={disabled || pending}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor: fill ? colors[fill] : "transparent",
-          borderColor: tone === "dangerOutline" ? colors.destructive : "transparent",
-          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
-        },
-      ]}
     >
-      {pending ? (
-        <ActivityIndicator color={ink} />
-      ) : (
-        <Text style={[typography.headline, styles.label, { color: ink }]}>
-          {label}
-        </Text>
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            styles.button,
+            {
+              backgroundColor: fill ? colors[fill] : "transparent",
+              borderColor: tone === "dangerOutline" ? colors.destructive : "transparent",
+              opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+            },
+            pressScale(pressed, reduceMotion),
+          ]}
+        >
+          {pending ? (
+            <ActivityIndicator color={ink} />
+          ) : (
+            <Text style={[typography.headline, styles.label, { color: ink }]}>
+              {label}
+            </Text>
+          )}
+        </Animated.View>
       )}
     </Pressable>
   );

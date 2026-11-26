@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
@@ -24,10 +25,15 @@ import type {
 } from "@/lib/contract";
 import { dayMonth, weekdayName } from "@/lib/dates";
 import { euros, PAYMENT_METHODS } from "@/lib/memberships";
+import { EASE_OUT_FN, SETTLE } from "@/lib/motion";
 import { match } from "@/lib/search";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 const METHODS = Object.keys(PAYMENT_METHODS) as PaymentMethod[];
+// Who can't be added (another class that day, no plan to open) goes last, greyed out;
+// the rest keep the server's order, so a row never jumps away after a tap.
+const LAST: Partial<Record<Candidate["status"], number>> = { same_day: 1, free: 2, overlap: 2 };
+const muted = (m: Candidate) => LAST[m.status] !== undefined;
 
 /** What each member's line says under their name. */
 function standing(m: Candidate): string {
@@ -94,9 +100,9 @@ export default function AddScreen() {
   const free = c.capacity - c.people.length;
   const full = free <= 0;
   const found = match(q);
-  const shown = list.data.candidates.filter(
-    (m) => m.status !== "never" && found(m.member_name),
-  );
+  const shown = list.data.candidates
+    .filter((m) => m.status !== "never" && found(m.member_name))
+    .sort((a, b) => (LAST[a.status] ?? 0) - (LAST[b.status] ?? 0));
 
   const book = (userId: string) =>
     api<AdminBookReply>("/api/admin/bookings", { body: { user_id: userId, session_id: c.id } });
@@ -199,7 +205,14 @@ export default function AddScreen() {
     if (m.status === "free" || m.status === "overlap" || m.status === "never") return null;
     if (full) return <Pill label="Γεμάτο" />;
     if (m.status === "ok") {
-      return <Pill label="Προσθήκη" tone="primary" onPress={() => act(m.user_id, () => book(m.user_id))} />;
+      return (
+        <Pill
+          label="Προσθήκη"
+          tone="primary"
+          pending={pending && acting === m.user_id}
+          onPress={() => act(m.user_id, () => book(m.user_id))}
+        />
+      );
     }
     const label = m.status === "owes" ? "Οφειλή" : "Προσθήκη";
     return (
@@ -249,12 +262,16 @@ export default function AddScreen() {
           shown.map((m, i) => {
             const expanded = open === m.user_id && !full;
             return (
-              <View key={m.user_id}>
+              <Animated.View key={m.user_id} layout={SETTLE}>
                 {i > 0 && <Divider />}
                 <View style={styles.row}>
-                  <Avatar first={m.first_name} last={m.last_name} size={40} />
+                  <View style={muted(m) && styles.faded}>
+                    <Avatar first={m.first_name} last={m.last_name} size={40} />
+                  </View>
                   <View style={styles.grow}>
-                    <Text style={[typography.headline, { color: colors.text }]}>{m.member_name}</Text>
+                    <Text style={[typography.headline, { color: muted(m) ? colors.textMuted : colors.text }]}>
+                      {m.member_name}
+                    </Text>
                     <Text
                       style={[
                         typography.footnote,
@@ -268,10 +285,16 @@ export default function AddScreen() {
                   {action(m)}
                 </View>
                 {expanded && (
-                  <View style={[styles.panel, { backgroundColor: colors.groupedBackground }]}>{panel(m)}</View>
+                  <Animated.View
+                    entering={FadeIn.duration(150).easing(EASE_OUT_FN)}
+                    exiting={FadeOut.duration(100)}
+                    style={[styles.panel, { backgroundColor: colors.groupedBackground }]}
+                  >
+                    {panel(m)}
+                  </Animated.View>
                 )}
                 {taken?.user === m.user_id && (
-                  <View style={styles.taken}>
+                  <Animated.View entering={FadeIn.duration(200)} style={styles.taken}>
                     <Text style={[typography.footnote, styles.semibold, { color: colors.text }]}>
                       Εισπράχθηκαν {euros(taken.cents)}
                     </Text>
@@ -288,7 +311,7 @@ export default function AddScreen() {
                         )
                       }
                     />
-                  </View>
+                  </Animated.View>
                 )}
                 {acting === m.user_id && error && (
                   <Text
@@ -299,7 +322,7 @@ export default function AddScreen() {
                     {error}
                   </Text>
                 )}
-              </View>
+              </Animated.View>
             );
           })
         )}
@@ -320,6 +343,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   grow: { flex: 1, gap: 2 },
+  faded: { opacity: 0.45 },
   semibold: { fontWeight: "600" },
   bold: { fontWeight: "700" },
   panel: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },

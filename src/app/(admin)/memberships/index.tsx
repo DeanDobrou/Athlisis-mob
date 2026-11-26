@@ -1,6 +1,7 @@
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeOut } from "react-native-reanimated";
 
 import { showActionSheet } from "@/components/action-sheet";
 import { FilterChips } from "@/components/filter-chips";
@@ -18,6 +19,7 @@ import { api, errorMessage } from "@/lib/api";
 import type { CurrentMembership, CurrentMemberships, ListedMembership, PaymentMethod } from "@/lib/contract";
 import { monthOf, today } from "@/lib/dates";
 import { euros, listLine, PAYMENT_METHODS } from "@/lib/memberships";
+import { SETTLE } from "@/lib/motion";
 import { usePages } from "@/lib/pages";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -71,6 +73,9 @@ export default function MembershipsScreen() {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [wantAll, setWantAll] = useState(false);
+  // The debt being collected, whose pill spins until the list has caught up.
+  const [collecting, setCollecting] = useState<string | null>(null);
+  const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const search = query ? `&q=${encodeURIComponent(query)}` : "";
   const current = useAdminData<CurrentMemberships>(`/api/admin/memberships?scope=current${search}`);
   // Every refresh goes back to the first page, so nothing loaded before it stays stale.
@@ -97,17 +102,22 @@ export default function MembershipsScreen() {
         label: PAYMENT_METHODS[method],
         onPress: () => {
           const path = `/api/admin/memberships/${m.id}`;
+          setCollecting(m.id);
           void api(path, { method: "PATCH", body: { paid: true, method } }).then(
-            () => {
-              refreshAdminScreen();
+            async () => {
               showToast(`Εισπράχθηκαν ${euros(m.amount_cents)} · ${m.member_name}`, () =>
                 api(path, { method: "PATCH", body: { paid: false } }).then(
                   refreshAdminScreen,
                   (e: unknown) => showToast(errorMessage(e)),
                 ),
               );
+              await refreshAdminScreen();
+              setCollecting(null);
             },
-            (e: unknown) => showToast(errorMessage(e)),
+            (e: unknown) => {
+              setCollecting(null);
+              showToast(errorMessage(e));
+            },
           );
         },
       })),
@@ -139,11 +149,16 @@ export default function MembershipsScreen() {
         value={text}
         onChangeText={(value) => {
           setText(value);
-          // Emptied, it shows everyone again without waiting for a search.
-          if (value === "") setQuery("");
+          // The server searches once typing pauses; emptied, everyone shows again at once.
+          clearTimeout(typing.current);
+          if (value.trim() === "") setQuery("");
+          else typing.current = setTimeout(() => setQuery(value.trim()), 300);
         }}
         returnKeyType="search"
-        onSubmitEditing={() => setQuery(text.trim())}
+        onSubmitEditing={() => {
+          clearTimeout(typing.current);
+          setQuery(text.trim());
+        }}
         autoCorrect={false}
         autoCapitalize="none"
         clearButtonMode="while-editing"
@@ -160,6 +175,8 @@ export default function MembershipsScreen() {
     <TabList
       data={shown ?? []}
       keyExtractor={(m) => m.id}
+      extraData={collecting}
+      itemLayoutAnimation={SETTLE}
       onRefresh={() => Promise.all([current.refresh(), all.refresh()])}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -168,7 +185,8 @@ export default function MembershipsScreen() {
       renderItem={({ item: m, index }) => {
         const line = listLine(m, filter === "ending", now);
         return (
-          <View
+          <Animated.View
+            exiting={FadeOut.duration(150)}
             style={[
               styles.row,
               { backgroundColor: colors.surface },
@@ -182,7 +200,12 @@ export default function MembershipsScreen() {
               line={line}
               end={
                 line.action === "collect" ? (
-                  <Pill label="Είσπραξη" tone="warning" onPress={() => askCollect(m)} />
+                  <Pill
+                    label="Είσπραξη"
+                    tone="warning"
+                    pending={collecting === m.id}
+                    onPress={() => askCollect(m)}
+                  />
                 ) : line.action === "renew" ? (
                   <Pill
                     label="Ανανέωση"
@@ -197,7 +220,7 @@ export default function MembershipsScreen() {
                 ) : undefined
               }
             />
-          </View>
+          </Animated.View>
         );
       }}
       ListEmptyComponent={

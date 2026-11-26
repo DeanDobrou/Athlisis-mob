@@ -12,8 +12,6 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  cubicBezier,
-  Easing,
   FadeIn,
   FadeInLeft,
   FadeInRight,
@@ -40,13 +38,12 @@ import {
   weekStart,
   weekTitle,
 } from "@/lib/dates";
+import { EASE_OUT, EASE_OUT_FN } from "@/lib/motion";
 import { refreshSchedule, useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 type Mode = "week" | "month";
 
-const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const RESIZE = cubicBezier(0.23, 1, 0.32, 1);
 const NO_CLASSES: MemberClass[] = [];
 
 const MODES = {
@@ -180,7 +177,7 @@ export default function CalendarScreen() {
               key={page}
               entering={(moved.forward ? FadeInRight : FadeInLeft)
                 .duration(320)
-                .easing(EASE_OUT)
+                .easing(EASE_OUT_FN)
                 .withInitialValues({ transform: [{ translateX: moved.forward ? 48 : -48 }] })}
               exiting={FadeOut.duration(140)}
               numberOfLines={1}
@@ -251,7 +248,7 @@ export default function CalendarScreen() {
           <LayoutAnimationConfig skipEntering>
             <Animated.View
               key={mode}
-              entering={(mode === "month" ? FadeInRight : FadeInLeft).duration(200).easing(EASE_OUT)}
+              entering={(mode === "month" ? FadeInRight : FadeInLeft).duration(200).easing(EASE_OUT_FN)}
             >
               {mode === "week" ? (
                 <WeekDays
@@ -272,7 +269,7 @@ export default function CalendarScreen() {
                     overflow: "hidden",
                     transitionProperty: "height",
                     transitionDuration: 250,
-                    transitionTimingFunction: RESIZE,
+                    transitionTimingFunction: EASE_OUT,
                   }}
                 >
                   <FlatList
@@ -321,7 +318,7 @@ export default function CalendarScreen() {
       {/* The week shows its day's classes in the card; the month lists the picked day's in a card below. */}
       {classes && mode === "month" && (
         <Animated.View
-          entering={FadeIn.duration(200).easing(EASE_OUT)}
+          entering={FadeIn.duration(200).easing(EASE_OUT_FN)}
           style={[
             styles.calendar,
             styles.dayCard,

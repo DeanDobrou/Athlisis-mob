@@ -6,7 +6,11 @@ import type { WeekClass } from "@/lib/contract";
 import { spacing, typography, useColors } from "@/lib/theme";
 import type { ClassPhase } from "@/lib/training";
 
-/** A class's hours, with a Τώρα or Ακυρώθηκε badge by its `phase`, greyed once over or cancelled; its types underneath. */
+/**
+ * A class's hours, with a Τώρα or Ακυρώθηκε badge by its `phase`, greyed once
+ * over or cancelled; its types underneath. The badge drops under the hours
+ * rather than overflow at a large text size.
+ */
 export function ClassSummary({ c, phase }: { c: WeekClass; phase: ClassPhase }) {
   const colors = useColors();
   const faded = phase === "ended" || phase === "cancelled";
@@ -22,7 +26,7 @@ export function ClassSummary({ c, phase }: { c: WeekClass; phase: ClassPhase }) 
             { color: faded ? colors.textMuted : colors.text },
           ]}
         >
-          {c.start_time} – {c.end_time}
+          {c.start_time}–{c.end_time}
         </Text>
         <PhaseBadge phase={phase} />
       </View>
@@ -38,7 +42,11 @@ export function PhaseBadge({ phase }: { phase: ClassPhase }) {
   return null;
 }
 
-/** How many places a class has taken, in amber with Γεμάτο once there are none left; nothing for a cancelled one. */
+/**
+ * How many places a class has taken; once there are none left the count turns
+ * amber with Γεμάτο under it, so it stays narrow enough for a Τώρα badge
+ * beside the hours. Nothing for a cancelled class.
+ */
 export function Places({ c }: { c: WeekClass }) {
   const colors = useColors();
   if (c.status === "cancelled") return null;
@@ -49,28 +57,32 @@ export function Places({ c }: { c: WeekClass }) {
     <View
       accessible
       accessibilityLabel={`${booked} από ${c.capacity} θέσεις${full ? ", γεμάτο" : ""}`}
-      style={[styles.places, { backgroundColor: full ? colors.warningSoft : colors.groupedBackground }]}
+      style={styles.placesColumn}
     >
-      <Text
-        style={[
-          typography.subhead,
-          styles.semibold,
-          styles.tabular,
-          { color: full ? colors.warning : colors.text },
-        ]}
-      >
-        {full ? "Γεμάτο " : ""}
-        {booked}/{c.capacity}
-      </Text>
+      <View style={[styles.places, { backgroundColor: full ? colors.warningSoft : colors.groupedBackground }]}>
+        <Text
+          style={[
+            typography.subhead,
+            styles.semibold,
+            styles.tabular,
+            { color: full ? colors.warning : colors.text },
+          ]}
+        >
+          {booked}/{c.capacity}
+        </Text>
+      </View>
+      {full && <Text style={[styles.full, { color: colors.warning }]}>Γεμάτο</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   summary: { flex: 1, gap: 4 },
-  time: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  time: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: spacing.sm, rowGap: 4 },
   bold: { fontWeight: "700" },
   semibold: { fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
+  placesColumn: { alignItems: "flex-end", gap: 3 },
   places: { paddingHorizontal: 10, paddingVertical: spacing.xs, borderRadius: 12 },
+  full: { fontSize: 12, fontWeight: "700", paddingRight: 2 },
 });

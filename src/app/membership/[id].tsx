@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { showActionSheet } from "@/components/action-sheet";
 import { Badge } from "@/components/badge";
@@ -20,6 +21,7 @@ import { api, errorMessage } from "@/lib/api";
 import type { MembershipSheet, PaymentMethod } from "@/lib/contract";
 import { addDays, longDate, shortDate, today } from "@/lib/dates";
 import { euros, payment, PAYMENT_METHODS, preview, stateBadge } from "@/lib/memberships";
+import { EASE_OUT_FN, SETTLE } from "@/lib/motion";
 import { useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -78,6 +80,8 @@ function Sheet({
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   // The day being picked under "Άλλη ημερομηνία".
   const [payDay, setPayDay] = useState<string | null>(null);
+  // The button that started the running request, which shows its spinner.
+  const [doing, setDoing] = useState<"collect" | "later" | null>(null);
 
   const now = today();
   const pay = payment(m, now);
@@ -92,7 +96,8 @@ function Sheet({
   const paidWith = method ?? m.method;
   const path = `/api/admin/memberships/${m.id}`;
 
-  function patch(body: object, done: () => void) {
+  function patch(body: object, done: () => void, button: "collect" | "later" | null = null) {
+    setDoing(button);
     void run(async () => {
       await api(path, { method: "PATCH", body: { ...changes, ...body } });
       done();
@@ -119,11 +124,13 @@ function Sheet({
   }
 
   const collect = () =>
-    patch({ paid: true, method: paidWith }, () =>
-      closeWithUndo(amount > 0 ? `Εισπράχθηκαν ${euros(amount)}.` : "Καταχωρίστηκε ως δωρεάν."),
+    patch(
+      { paid: true, method: paidWith },
+      () => closeWithUndo(amount > 0 ? `Εισπράχθηκαν ${euros(amount)}.` : "Καταχωρίστηκε ως δωρεάν."),
+      "collect",
     );
   const payOn = (day: string) =>
-    patch({ paid_on: day }, () => closeWithUndo(`Θα πληρώσει στις ${shortDate(day)}.`));
+    patch({ paid_on: day }, () => closeWithUndo(`Θα πληρώσει στις ${shortDate(day)}.`), "later");
 
   function askLater() {
     const end = ends !== null && ends > now ? ends : null;
@@ -223,7 +230,8 @@ function Sheet({
               tone="warning"
               label={amount > 0 ? `Εισπράχθηκαν ${euros(amount)}` : "Καταχώριση ως δωρεάν"}
               onPress={collect}
-              disabled={pending}
+              disabled={pending && doing !== "collect"}
+              pending={pending && doing === "collect"}
             />
             {amount > 0 && pay === "scheduled" && (
               <TextLink
@@ -240,13 +248,14 @@ function Sheet({
                 onConfirm={payOn}
                 min={addDays(now, 1)}
                 disabled={pending}
+                busy={pending && doing === "later"}
               />
             )}
           </>
         )}
       </View>
 
-      <View style={styles.block}>
+      <Animated.View layout={SETTLE} style={styles.block}>
         <Section title="Περίοδος">
           <ValueRow label="Μέλος" value={m.member_name} />
           <Divider />
@@ -270,33 +279,29 @@ function Sheet({
             value={ofVisits === null ? "Απεριόριστες" : `${visits ?? ofVisits} από ${ofVisits}`}
           />
         </Section>
-        {pay === "owed" && booking && (
-          <Footnote>
-            Η κράτηση άνοιξε το πακέτο που είχε τελευταία. Αν θέλει άλλο, άλλαξέ το εδώ πριν
-            την είσπραξη· η λήξη βγαίνει από το πακέτο.
-          </Footnote>
-        )}
-      </View>
+      </Animated.View>
 
-      <Section title="Κατάσταση">
-        <View style={styles.inset}>
-          <Segmented
-            options={STATUSES.map((x) => x.label)}
-            selected={STATUSES.findIndex((x) => x.key === (status ?? m.status))}
-            onChange={(i) => setStatus(STATUSES[i].key)}
-          />
-        </View>
-      </Section>
+      <Animated.View layout={SETTLE}>
+        <Section title="Κατάσταση">
+          <View style={styles.inset}>
+            <Segmented
+              options={STATUSES.map((x) => x.label)}
+              selected={STATUSES.findIndex((x) => x.key === (status ?? m.status))}
+              onChange={(i) => setStatus(STATUSES[i].key)}
+            />
+          </View>
+        </Section>
+      </Animated.View>
 
       {pay === "owed" && (
-        <View style={styles.block}>
+        <Animated.View layout={SETTLE} style={styles.block}>
           <Section>
             <LinkRow label="Διαγραφή οφειλής" onPress={askDelete} destructive />
           </Section>
           <Footnote>
             Για οφειλή που δεν θα πληρωθεί. Ακυρώνει και τις κρατήσεις της που δεν έγιναν ακόμα.
           </Footnote>
-        </View>
+        </Animated.View>
       )}
       {pay === "paid" && m.amount_cents > 0 && (
         <Footnote>
@@ -316,6 +321,7 @@ function PayLater({
   onConfirm,
   min,
   disabled,
+  busy,
 }: {
   day: string | null;
   onAsk: () => void;
@@ -323,20 +329,22 @@ function PayLater({
   onConfirm: (day: string) => void;
   min: string;
   disabled: boolean;
+  busy: boolean;
 }) {
   if (day === null) {
     return <TextLink label="Θα πληρώσει αργότερα" onPress={onAsk} disabled={disabled} />;
   }
   return (
-    <>
+    <Animated.View entering={FadeIn.duration(200).easing(EASE_OUT_FN)} style={styles.later}>
       <DateField label="Θα πληρώσει στις" value={day} onChange={onDay} min={min} />
       <Button
         tone="plain"
         label={`Θα πληρώσει στις ${shortDate(day)}`}
         onPress={() => onConfirm(day)}
-        disabled={disabled}
+        disabled={disabled && !busy}
+        pending={busy}
       />
-    </>
+    </Animated.View>
   );
 }
 
@@ -356,5 +364,6 @@ const styles = StyleSheet.create({
   block: { gap: spacing.sm },
   semibold: { fontWeight: "600" },
   inset: { padding: spacing.md },
+  later: { gap: spacing.md },
   footnote: { paddingHorizontal: spacing.lg, lineHeight: 18 },
 });

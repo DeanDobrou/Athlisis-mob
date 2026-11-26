@@ -13,7 +13,7 @@ const TAB_BAR_HEIGHT = 62;
 const TAB_BAR_PADDING = 5;
 const TAB_BAR_GAP = spacing.sm;
 const TAB_GAP = 4;
-const DURATION = 300;
+const DURATION = 220;
 /** Eases out with a slight overshoot, so the bubble settles onto its tab. */
 const SETTLE = cubicBezier(0.3, 1.25, 0.5, 1);
 

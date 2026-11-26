@@ -1,5 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from "react-native-reanimated";
 
 import { showActionSheet, type SheetAction } from "@/components/action-sheet";
 import { Avatar } from "@/components/avatar";
@@ -14,12 +17,13 @@ import { TabScroll } from "@/components/tab-scroll";
 import { showToast } from "@/components/toast";
 import { TypeNames } from "@/components/type-names";
 import { useAction, useGoBack } from "@/lib/action";
-import { refreshAdminScreen, useAdminData } from "@/lib/admin";
+import { peek, refreshAdminScreen, useAdminData } from "@/lib/admin";
 import { api, errorMessage } from "@/lib/api";
 import { useClock } from "@/lib/clock";
 import type { CancelBookingReply, ClassDetail, NoticeReply, WeekBooking } from "@/lib/contract";
 import { dayMonth, weekdayName } from "@/lib/dates";
 import { euros } from "@/lib/memberships";
+import { SETTLE } from "@/lib/motion";
 import { spacing, typography, useColors } from "@/lib/theme";
 import { classPhase } from "@/lib/training";
 
@@ -28,8 +32,12 @@ export default function ClassScreen() {
   const colors = useColors();
   const router = useRouter();
   const clock = useClock();
-  const { data: c, error, refresh } = useAdminData<ClassDetail>(`/api/admin/sessions/${id}`);
-  const { run } = useAction();
+  const { data, error, refresh } = useAdminData<ClassDetail>(`/api/admin/sessions/${id}`);
+  // Opened from a week card, the card is drawn until the class itself arrives.
+  const c = data ?? peek<ClassDetail>(`class:${id}`);
+  const { pending, run } = useAction();
+  // Which of the class's own actions is running, for the spinner in its row.
+  const [acting, setActing] = useState<"copy" | "cancel" | "restore" | null>(null);
   const goBack = useGoBack();
   if (!c) return <LoadingView error={error} onRetry={() => void refresh()} />;
 
@@ -66,8 +74,19 @@ export default function ClassScreen() {
     );
   }
 
+  // The swipe's Ακύρωση sits next to Μετακίνηση and has no undo, so it asks once, by name.
+  const askCancelBooking = (person: WeekBooking) =>
+    showActionSheet({
+      title: `${person.member_name} · ${c.start_time}`,
+      actions: [{ label: "Ακύρωση κράτησης", destructive: true, onPress: () => cancelBooking(person) }],
+    });
+
+  const move = (person: WeekBooking) =>
+    router.push({ pathname: "/move/[booking]", params: { booking: person.id } });
+
   // One at a time, so a second tap cannot copy the class twice.
-  const act = (path: "copy" | "cancel" | "restore") =>
+  const act = (path: "copy" | "cancel" | "restore") => {
+    setActing(path);
     void run(() =>
       api<NoticeReply>(`/api/admin/sessions/${c.id}/${path}`, { method: "POST" }).then(
         async (reply) => {
@@ -77,6 +96,7 @@ export default function ClassScreen() {
         (e: unknown) => showToast(errorMessage(e)),
       ),
     );
+  };
 
   const askCancel = () =>
     showActionSheet({
@@ -108,6 +128,7 @@ export default function ClassScreen() {
       ],
     });
 
+  // The red item is itself the confirmation, with the name and time in the title.
   const open = (person: WeekBooking) => {
     const actions: SheetAction[] = [];
     if (person.unpaid) {
@@ -117,25 +138,18 @@ export default function ClassScreen() {
       });
     }
     if (changeable) {
-      actions.push({
-        label: "Μετακίνηση σε άλλο μάθημα",
-        onPress: () =>
-          router.push({ pathname: "/move/[booking]", params: { booking: person.id } }),
-      });
-      actions.push({
-        label: "Ακύρωση κράτησης",
-        destructive: true,
-        onPress: () =>
-          showActionSheet({
-            title: "Είστε σίγουρος ότι θέλετε να ακυρώσετε την κράτηση;",
-            actions: [
-              { label: "Ακύρωση κράτησης", destructive: true, onPress: () => cancelBooking(person) },
-            ],
-          }),
-      });
+      actions.push({ label: "Μετακίνηση σε άλλο μάθημα", onPress: () => move(person) });
+      actions.push({ label: "Ακύρωση κράτησης", destructive: true, onPress: () => cancelBooking(person) });
     }
-    showActionSheet({ title: person.member_name, message: person.plan_name, actions });
+    showActionSheet({
+      title: `${person.member_name} · ${c.start_time}`,
+      message: person.plan_name,
+      actions,
+    });
   };
+
+  const spinner = (path: "copy" | "cancel" | "restore") =>
+    pending && acting === path ? <ActivityIndicator /> : null;
 
   return (
     <TabScroll onRefresh={refresh} contentContainerStyle={styles.content}>
@@ -180,56 +194,63 @@ export default function ClassScreen() {
                 : "Καμία κράτηση."}
             </Text>
           ) : (
-            c.people.map((person, i) => {
-              const content = (
-                <>
-                  <Avatar first={person.first_name} last={person.last_name} size={36} />
-                  <View style={styles.person}>
-                    <Text style={[typography.headline, { color: colors.text }]}>
-                      {person.member_name}
-                    </Text>
-                    <Text style={[typography.footnote, { color: colors.textMuted }]}>
-                      {person.plan_name}
-                    </Text>
-                  </View>
-                  {person.unpaid && <Badge label="οφείλει" tone="warningSoft" />}
-                </>
-              );
-              return (
-                <View key={person.id}>
-                  {i > 0 && <Divider />}
-                  {/* Over and paid, there is nothing left to do for them. */}
-                  {changeable || person.unpaid ? (
-                    <LinkRow
-                      onPress={() => open(person)}
-                      accessibilityHint={changeable ? "Είσπραξη, μετακίνηση ή ακύρωση" : "Είσπραξη"}
-                    >
-                      {content}
-                    </LinkRow>
-                  ) : (
-                    <View style={styles.row}>{content}</View>
-                  )}
-                </View>
-              );
-            })
+            // Rows already there just appear; one that leaves fades and the rest close up.
+            <LayoutAnimationConfig skipEntering>
+              {c.people.map((person, i) => {
+                const content = (
+                  <>
+                    <Avatar first={person.first_name} last={person.last_name} size={36} />
+                    <View style={styles.person}>
+                      <Text style={[typography.headline, { color: colors.text }]}>
+                        {person.member_name}
+                      </Text>
+                      <Text style={[typography.footnote, { color: colors.textMuted }]}>
+                        {person.plan_name}
+                      </Text>
+                    </View>
+                    {person.unpaid && <Badge label="οφείλει" tone="warningSoft" />}
+                  </>
+                );
+                return (
+                  <Animated.View
+                    key={person.id}
+                    entering={FadeIn.duration(200)}
+                    exiting={FadeOut.duration(150)}
+                    layout={SETTLE}
+                  >
+                    {i > 0 && <Divider />}
+                    {changeable ? (
+                      <SwipeRow onMove={() => move(person)} onCancel={() => askCancelBooking(person)}>
+                        <LinkRow
+                          onPress={() => open(person)}
+                          accessibilityHint="Είσπραξη, μετακίνηση ή ακύρωση"
+                        >
+                          {content}
+                        </LinkRow>
+                      </SwipeRow>
+                    ) : person.unpaid ? (
+                      // Over and paid, there is nothing left to do for them.
+                      <LinkRow onPress={() => open(person)} accessibilityHint="Είσπραξη">
+                        {content}
+                      </LinkRow>
+                    ) : (
+                      <View style={styles.row}>{content}</View>
+                    )}
+                  </Animated.View>
+                );
+              })}
+            </LayoutAnimationConfig>
           )}
           {changeable && (
-            <>
+            <Animated.View layout={SETTLE}>
               <Divider />
               <LinkRow
                 label="Προσθήκη μέλους"
                 onPress={() => router.push({ pathname: "/add/[session]", params: { session: c.id } })}
               />
-            </>
+            </Animated.View>
           )}
         </Section>
-        {c.people.length > 0 && (changeable || c.people.some((p) => p.unpaid)) && (
-          <Text style={[typography.footnote, styles.footnote, { color: colors.textMuted }]}>
-            {changeable
-              ? "Πάτα ένα όνομα για είσπραξη, μετακίνηση ή ακύρωση."
-              : "Πάτα ένα όνομα που οφείλει για είσπραξη."}
-          </Text>
-        )}
       </View>
 
       <Section title="Μάθημα">
@@ -242,6 +263,7 @@ export default function ClassScreen() {
               Ίδιοι τύποι, θέσεις και σημείωση
             </Text>
           </View>
+          {spinner("copy")}
         </LinkRow>
         {cancelled && (
           <>
@@ -253,6 +275,7 @@ export default function ClassScreen() {
                   Οι κρατήσεις που ακυρώθηκαν δεν επιστρέφουν
                 </Text>
               </View>
+              {spinner("restore")}
             </LinkRow>
           </>
         )}
@@ -260,13 +283,69 @@ export default function ClassScreen() {
         {changeable && (
           <>
             <Divider />
-            <LinkRow label="Ακύρωση μαθήματος" destructive onPress={askCancel} />
+            <LinkRow onPress={askCancel} destructive>
+              <Text style={[typography.body, styles.person, { color: colors.destructive }]}>
+                Ακύρωση μαθήματος
+              </Text>
+              {spinner("cancel")}
+            </LinkRow>
           </>
         )}
         <Divider />
         <LinkRow label="Διαγραφή μαθήματος" destructive onPress={askDelete} />
       </Section>
     </TabScroll>
+  );
+}
+
+/**
+ * A roster row that slides left to show Μετακίνηση and Ακύρωση, the same two
+ * the tap menu offers; tapping either closes it first.
+ */
+function SwipeRow({
+  onMove,
+  onCancel,
+  children,
+}: {
+  onMove: () => void;
+  onCancel: () => void;
+  children: ReactNode;
+}) {
+  const colors = useColors();
+
+  return (
+    <ReanimatedSwipeable
+      friction={2}
+      rightThreshold={40}
+      overshootRight={false}
+      renderRightActions={(_progress, _translation, swipeable) => (
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              swipeable.close();
+              onMove();
+            }}
+            style={({ pressed }) => [styles.action, { backgroundColor: colors.textMuted, opacity: pressed ? 0.8 : 1 }]}
+          >
+            <Text style={[typography.subhead, styles.actionLabel, { color: colors.onPrimary }]}>Μετακίνηση</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              swipeable.close();
+              onCancel();
+            }}
+            style={({ pressed }) => [styles.action, { backgroundColor: colors.destructiveFill, opacity: pressed ? 0.8 : 1 }]}
+          >
+            <Text style={[typography.subhead, styles.actionLabel, { color: "#FFFFFF" }]}>Ακύρωση</Text>
+          </Pressable>
+        </View>
+      )}
+    >
+      {/* The row covers its actions until it slides. */}
+      <View style={{ backgroundColor: colors.surface }}>{children}</View>
+    </ReanimatedSwipeable>
   );
 }
 
@@ -287,5 +366,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
-  footnote: { paddingHorizontal: spacing.lg, lineHeight: 18 },
+  actions: { flexDirection: "row" },
+  action: { width: 96, alignItems: "center", justifyContent: "center" },
+  actionLabel: { fontWeight: "600" },
 });

@@ -1,7 +1,8 @@
 import * as Linking from "expo-linking";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 
 import { showActionSheet } from "@/components/action-sheet";
 import { Avatar } from "@/components/avatar";
@@ -10,16 +11,18 @@ import { FormMessage } from "@/components/form-screen";
 import { HeaderButton } from "@/components/header-button";
 import { LoadingView } from "@/components/loading-view";
 import { MembershipRow } from "@/components/membership-row";
+import { Pill } from "@/components/pill";
 import { Divider, LinkRow, ValueRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
-import { showToast } from "@/components/toast";
+import { showToast, showWaitingToast } from "@/components/toast";
 import { useGoBack } from "@/lib/action";
-import { useAdminData } from "@/lib/admin";
+import { peek, useAdminData } from "@/lib/admin";
 import { api, errorMessage } from "@/lib/api";
-import type { MemberCard, NoticeReply } from "@/lib/contract";
+import type { ListedMember, MemberCard, NoticeReply } from "@/lib/contract";
 import { longDate, today } from "@/lib/dates";
 import { cardMemberships, euros } from "@/lib/memberships";
+import { pressScale } from "@/lib/motion";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /**
@@ -33,11 +36,12 @@ export default function MemberScreen() {
   const router = useRouter();
   const goBack = useGoBack();
   const { data, error, refresh } = useAdminData<MemberCard>(`/api/admin/members/${id}`);
-  if (!data) return <LoadingView error={error} onRetry={() => void refresh()} />;
+  const m = data?.member ?? peek<ListedMember>(`member:${id}`);
+  if (!m) return <LoadingView error={error} onRetry={() => void refresh()} />;
 
-  const { member: m, memberships } = data;
+  const memberships = data?.memberships;
   const now = today();
-  const card = cardMemberships(memberships);
+  const card = memberships && cardMemberships(memberships);
   const name = `${m.first_name} ${m.last_name}`;
   const path = `/api/admin/members/${m.id}`;
 
@@ -50,7 +54,7 @@ export default function MemberScreen() {
           label: "Αποστολή",
           onPress: () => {
             // Sending can take a few seconds; the result replaces this.
-            showToast("Αποστέλλεται το email καλωσορίσματος…");
+            showWaitingToast("Αποστέλλεται το email καλωσορίσματος…");
             void api<NoticeReply>(`${path}/welcome-email`, { method: "POST" }).then(
               (reply) => showToast(reply.notice),
               (e: unknown) => showToast(errorMessage(e)),
@@ -136,18 +140,16 @@ export default function MemberScreen() {
               θέσεις.
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/membership/${m.owed?.id}`)}
-            style={({ pressed }) => [styles.collect, { backgroundColor: colors.warning, opacity: pressed ? 0.85 : 1 }]}
-          >
-            <Text style={[typography.subhead, styles.bold, { color: colors.onPrimary }]}>Είσπραξη</Text>
-          </Pressable>
+          <Pill label="Είσπραξη" tone="warning" onPress={() => router.push(`/membership/${m.owed?.id}`)} />
         </View>
       )}
 
       <Section title="Συνδρομές">
-        {memberships.length === 0 ? (
+        {!card ? (
+          <View style={styles.waiting}>
+            <ActivityIndicator />
+          </View>
+        ) : card.shown.length === 0 ? (
           <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
             Καμία συνδρομή ακόμα.
           </Text>
@@ -159,7 +161,7 @@ export default function MemberScreen() {
             </View>
           ))
         )}
-        {card.rest > 0 && (
+        {card && card.rest > 0 && (
           <>
             <Divider />
             <LinkRow
@@ -214,19 +216,27 @@ function Tile({
   onPress?: () => void;
 }) {
   const colors = useColors();
+  const reduceMotion = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !onPress }}
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.tile,
-        { backgroundColor: pressed ? colors.accent : colors.surface, opacity: onPress ? 1 : 0.4 },
-      ]}
+      style={styles.grow}
     >
-      <SymbolView name={icon} size={20} tintColor={colors.text} />
-      <Text style={[typography.footnote, styles.semibold, { color: colors.text }]}>{label}</Text>
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            styles.tile,
+            { backgroundColor: pressed ? colors.accent : colors.surface, opacity: onPress ? 1 : 0.4 },
+            pressScale(pressed, reduceMotion),
+          ]}
+        >
+          <SymbolView name={icon} size={20} tintColor={colors.text} />
+          <Text style={[typography.footnote, styles.semibold, { color: colors.text }]}>{label}</Text>
+        </Animated.View>
+      )}
     </Pressable>
   );
 }
@@ -237,8 +247,8 @@ const styles = StyleSheet.create({
   title: { flex: 1, gap: 4 },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   tiles: { flexDirection: "row", gap: spacing.sm },
+  grow: { flex: 1 },
   tile: {
-    flex: 1,
     height: 64,
     alignItems: "center",
     justifyContent: "center",
@@ -254,9 +264,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderCurve: "continuous",
   },
-  collect: { height: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: 22 },
   empty: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+  waiting: { minHeight: 64, alignItems: "center", justifyContent: "center" },
   semibold: { fontWeight: "600" },
-  bold: { fontWeight: "700" },
   delete: { alignSelf: "center", paddingVertical: spacing.sm },
 });

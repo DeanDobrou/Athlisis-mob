@@ -1,12 +1,6 @@
 import { useState, type ReactNode } from "react";
-import {
-  FlatList,
-  RefreshControl,
-  ScrollView,
-  type FlatListProps,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
+import { RefreshControl, ScrollView, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { type FlatListPropsWithLayout } from "react-native-reanimated";
 
 import { useTabBarSpace } from "@/components/tab-bar";
 import { useColors } from "@/lib/theme";
@@ -59,17 +53,20 @@ export function TabScroll({
   );
 }
 
-/** TabScroll as a list that draws only the rows on screen, for a list that grows long. */
+/**
+ * TabScroll as a list that draws only the rows on screen, for a list that grows
+ * long. `itemLayoutAnimation` moves the rows left when one goes.
+ */
 export function TabList<T>({
   onRefresh,
   contentContainerStyle,
   ...list
-}: FlatListProps<T> & { onRefresh: () => Promise<unknown> }) {
+}: FlatListPropsWithLayout<T> & { onRefresh: () => Promise<unknown> }) {
   const tabBarSpace = useTabBarSpace();
   const refreshControl = usePullToRefresh(onRefresh);
 
   return (
-    <FlatList
+    <Animated.FlatList
       {...list}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={[contentContainerStyle, { paddingBottom: tabBarSpace }]}

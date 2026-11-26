@@ -28,6 +28,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { TypeNames } from "@/components/type-names";
 import type { MemberClass } from "@/lib/contract";
 import { dayMonth, weekdayName, WEEKDAYS } from "@/lib/dates";
+import { EASE_OUT_FN } from "@/lib/motion";
 import { typography, useColors } from "@/lib/theme";
 import {
   classLook,
@@ -56,7 +57,7 @@ const CHECK = { ios: "checkmark", android: "check", web: "check" } as const;
 /** A changed status settles in from slightly smaller, never from nothing. */
 const SETTLE = new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.9 }] },
-  100: { opacity: 1, transform: [{ scale: 1 }], easing: Easing.bezier(0.23, 1, 0.32, 1) },
+  100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT_FN },
 }).duration(260);
 
 /** Days in a training week, Monday to Friday. */

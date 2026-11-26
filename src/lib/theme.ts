@@ -98,6 +98,11 @@ export function groupedScreenOptions(colors: Colors) {
 /** Options for a form that edits the account, over the tab with ✕ and ✓ in its nav bar. */
 export const modalOptions = {
   presentation: "modal",
+  // Android treats "modal" as a push and slides it in from the right like a page. Its own
+  // modal motion instead: it rises a little as it fades in, and leaves with a short fade.
+  // shortcut: the fade hides react-native-screens' empty-screen race on close (PR #5267); go back
+  // to slide_from_bottom once a screens release with it is in a store build.
+  animation: process.env.EXPO_OS === "android" ? "fade_from_bottom" : "default",
   headerLargeTitleEnabled: false,
   // Android puts titles on the left; iOS always centres them.
   headerTitleAlign: "center",

@@ -1,8 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ActionSheetIOS, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { DRAWER_FN } from "@/lib/motion";
 import { onSignOut } from "@/lib/session";
 import { currentColors, spacing, typography, useColors } from "@/lib/theme";
 
@@ -47,18 +48,24 @@ export function showActionSheet(sheet: Sheet) {
   );
 }
 
-/** Where Android draws action sheets, over a dimmed screen: once, next to the Toaster. */
+/**
+ * Where Android draws action sheets, over a dimmed screen: once, next to the
+ * Toaster. It slides up on the sheet curve, and on closing the last sheet stays
+ * drawn while the Modal fades, so it never blinks away.
+ */
 export function ActionSheetHost() {
   const sheet = useSyncExternalStore(subscribe, () => current);
+  const [shown, setShown] = useState(sheet);
+  if (sheet && sheet !== shown) setShown(sheet);
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  if (!sheet) return null;
-  const { title, message, actions } = sheet;
+  if (!shown) return null;
+  const { title, message, actions } = shown;
   const close = () => set(null);
 
   return (
     <Modal
-      visible
+      visible={sheet !== null}
       transparent
       animationType="fade"
       statusBarTranslucent
@@ -72,7 +79,7 @@ export function ActionSheetHost() {
         style={[StyleSheet.absoluteFill, styles.dim]}
       />
       <Animated.View
-        entering={SlideInDown.duration(250)}
+        entering={SlideInDown.duration(300).easing(DRAWER_FN)}
         style={[styles.sheet, { paddingBottom: insets.bottom + spacing.sm }]}
       >
         <View style={[styles.group, { backgroundColor: colors.surface }]}>

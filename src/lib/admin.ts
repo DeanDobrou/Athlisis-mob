@@ -6,12 +6,13 @@ import { api, errorMessage } from "@/lib/api";
 
 const onView = new Set<() => Promise<void>>();
 
-export function refreshAdminScreen(): void {
-  for (const refresh of onView) void refresh();
+/** Refetches every admin screen on view; settles once they all have. */
+export async function refreshAdminScreen(): Promise<void> {
+  await Promise.all([...onView].map((refresh) => refresh()));
 }
 
 AppState.addEventListener("change", (next) => {
-  if (next === "active") refreshAdminScreen();
+  if (next === "active") void refreshAdminScreen();
 });
 
 /**
@@ -31,12 +32,39 @@ export function useOnView(refresh: () => Promise<void>) {
   );
 }
 
+// What one screen already has for the next: the card tapped, a week fetched ahead.
+const seeds = new Map<string, unknown>();
+
 /**
- * An admin screen's data from `path`, the full /api/admin/… one, online only
- * and never cached: fetched whenever the screen gains focus or the app comes
- * back to it, and again by `refresh`, for pull to refresh and after a change. A
- * reply that a newer request overtook is dropped, and data for another path is
- * never shown. A null `path` fetches nothing, for data a screen needs only later.
+ * Hands over `data` for `key`, an /api/admin/… path or a key of a screen's own choosing.
+ * Seed a path only if no form reads it: a form fills its fields once, from whatever it
+ * opens with, so it would save a seed's missing or outdated values. Use a screen's own key.
+ */
+export function seed(key: string, data: unknown): void {
+  seeds.set(key, data);
+}
+
+/** What `seed` was given for `key`, if anything. */
+export function peek<T>(key: string): T | undefined {
+  return seeds.get(key) as T | undefined;
+}
+
+/** Fetches `path` in the background for a screen likely to open next, each time, so it stays current. */
+export function prefetch(path: `/api/admin/${string}`): void {
+  api(path).then(
+    (data) => seed(path, data),
+    () => {},
+  );
+}
+
+/**
+ * An admin screen's data from `path`, the full /api/admin/… one, online only:
+ * fetched whenever the screen gains focus or the app comes back to it, and
+ * again by `refresh`, for pull to refresh and after a change. Until the first
+ * reply it shows what was seeded for `path`, if anything, so a screen opened
+ * from a card draws at once. A reply that a newer request overtook is dropped,
+ * and data for another path is never shown. A null `path` fetches nothing, for
+ * data a screen needs only later.
  */
 export function useAdminData<T>(path: `/api/admin/${string}` | null) {
   const [state, setState] = useState<{ path: string; data: T } | null>(null);
@@ -51,6 +79,8 @@ export function useAdminData<T>(path: `/api/admin/${string}` | null) {
       if (request !== latest.current) return;
       setState({ path, data });
       setError(null);
+      // A week fetched ahead keeps the newest reply, for the next time it opens.
+      if (seeds.has(path)) seed(path, data);
     } catch (e) {
       if (request === latest.current) setError(errorMessage(e));
     }
@@ -58,5 +88,7 @@ export function useAdminData<T>(path: `/api/admin/${string}` | null) {
 
   useOnView(refresh);
 
-  return { data: state?.path === path ? state.data : null, error, refresh };
+  const data = state?.path === path ? state.data : path ? (peek<T>(path) ?? null) : null;
+  return { data, error, refresh };
 }
+

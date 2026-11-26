@@ -1,12 +1,18 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LayoutAnimationConfig,
+} from "react-native-reanimated";
 
 import { Badge } from "@/components/badge";
+import { Chevron } from "@/components/chevron";
 import { ClassSummary, Places } from "@/components/class-summary";
 import { FormMessage } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
+import { Pill } from "@/components/pill";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
@@ -15,6 +21,7 @@ import { useClock } from "@/lib/clock";
 import type { AdminToday, TodayPay, WeekClass } from "@/lib/contract";
 import { dayMonth, today, weekdayName } from "@/lib/dates";
 import { euros } from "@/lib/memberships";
+import { EASE_OUT_FN, SETTLE } from "@/lib/motion";
 import { classPhase, type ClassPhase } from "@/lib/training";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -37,64 +44,72 @@ export default function TodayScreen() {
   const next = data.upcoming.find((c) => c.status !== "cancelled")?.id;
   const isOpen = (id: string) => open[id] ?? id === next;
   const card = (c: WeekClass) => (
-    <ClassCard
-      key={c.id}
-      roster={c}
-      phase={classPhase(c, clock)}
-      open={isOpen(c.id)}
-      onToggle={() => setOpen((was) => ({ ...was, [c.id]: !isOpen(c.id) }))}
-    />
+    <Animated.View key={c.id} layout={SETTLE}>
+      <ClassCard
+        roster={c}
+        phase={classPhase(c, clock)}
+        open={isOpen(c.id)}
+        onToggle={() => setOpen((was) => ({ ...was, [c.id]: !isOpen(c.id) }))}
+      />
+    </Animated.View>
   );
 
   return (
     <TabScroll onRefresh={refresh} contentContainerStyle={styles.content}>
-      <Text style={[typography.subhead, { color: colors.textMuted }]}>
-        {weekdayName(now)} {dayMonth(now)}
-      </Text>
-      <FormMessage error={error} />
-
-      <View style={styles.block}>
-        <Section title="Πληρώνουν σήμερα">
-          {data.pays.length === 0 ? (
-            <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
-              Όσοι έρχονται σήμερα έχουν πληρώσει.
-            </Text>
-          ) : (
-            data.pays.map((pay, i) => (
-              <View key={`${pay.membership_id}-${pay.start_time}`}>
-                {i > 0 && <Divider />}
-                <PayRow pay={pay} onCollect={() => router.push(`/membership/${pay.membership_id}`)} />
-              </View>
-            ))
-          )}
-        </Section>
-        <Text style={[typography.footnote, styles.footnote, { color: colors.textMuted }]}>
-          Έρχονται σήμερα χωρίς πληρωμένη συνδρομή. Η κράτησή τους την άνοιξε ήδη· εδώ την
-          εξοφλείς.
+      {/* What is there on arrival just appears; only what comes or goes later moves. */}
+      <LayoutAnimationConfig skipEntering>
+        <Text style={[typography.subhead, { color: colors.textMuted }]}>
+          {weekdayName(now)} {dayMonth(now)}
         </Text>
-      </View>
+        <FormMessage error={error} />
 
-      <View style={styles.block}>
-        <SectionTitle>Μαθήματα σήμερα</SectionTitle>
-        {data.upcoming.length === 0 ? (
-          <Section>
-            <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
-              {data.finished.length === 0
-                ? "Δεν υπάρχουν μαθήματα σήμερα."
-                : "Τα σημερινά μαθήματα τελείωσαν."}
-            </Text>
+        <Animated.View layout={SETTLE}>
+          <Section title="Πληρώνουν σήμερα">
+            {data.pays.length === 0 ? (
+              <Animated.Text
+                entering={FadeIn.duration(200)}
+                style={[typography.subhead, styles.empty, { color: colors.textMuted }]}
+              >
+                Όσοι έρχονται σήμερα έχουν πληρώσει.
+              </Animated.Text>
+            ) : (
+              data.pays.map((pay, i) => (
+                <Animated.View
+                  key={`${pay.membership_id}-${pay.start_time}`}
+                  entering={FadeIn.duration(200)}
+                  exiting={FadeOut.duration(150)}
+                  layout={SETTLE}
+                >
+                  {i > 0 && <Divider />}
+                  <PayRow pay={pay} onCollect={() => router.push(`/membership/${pay.membership_id}`)} />
+                </Animated.View>
+              ))
+            )}
           </Section>
-        ) : (
-          data.upcoming.map(card)
-        )}
-      </View>
+        </Animated.View>
 
-      {data.finished.length > 0 && (
-        <View style={styles.block}>
-          <SectionTitle>Ολοκληρώθηκαν σήμερα</SectionTitle>
-          {data.finished.map(card)}
-        </View>
-      )}
+        <Animated.View layout={SETTLE} style={styles.block}>
+          <SectionTitle>Μαθήματα σήμερα</SectionTitle>
+          {data.upcoming.length === 0 ? (
+            <Section>
+              <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
+                {data.finished.length === 0
+                  ? "Δεν υπάρχουν μαθήματα σήμερα."
+                  : "Τα σημερινά μαθήματα τελείωσαν."}
+              </Text>
+            </Section>
+          ) : (
+            data.upcoming.map(card)
+          )}
+        </Animated.View>
+
+        {data.finished.length > 0 && (
+          <Animated.View layout={SETTLE} style={styles.block}>
+            <SectionTitle>Ολοκληρώθηκαν σήμερα</SectionTitle>
+            {data.finished.map(card)}
+          </Animated.View>
+        )}
+      </LayoutAnimationConfig>
     </TabScroll>
   );
 }
@@ -110,17 +125,12 @@ function PayRow({ pay, onCollect }: { pay: TodayPay; onCollect: () => void }) {
           {pay.start_time} · Οφείλει {euros(pay.amount_cents)} · {pay.plan_name}
         </Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
+      <Pill
+        label="Είσπραξη"
+        tone="warning"
         accessibilityLabel={`Είσπραξη από ${pay.member_name}`}
         onPress={onCollect}
-        style={({ pressed }) => [
-          styles.collect,
-          { backgroundColor: colors.warning, opacity: pressed ? 0.85 : 1 },
-        ]}
-      >
-        <Text style={[typography.subhead, styles.bold, { color: colors.onPrimary }]}>Είσπραξη</Text>
-      </Pressable>
+      />
     </View>
   );
 }
@@ -151,42 +161,40 @@ function ClassCard({
       >
         <ClassSummary c={c} phase={phase} />
         <Places c={c} />
-        <SymbolView
-          name={{ ios: "chevron.down", android: "expand_more", web: "expand_more" }}
-          size={16}
-          tintColor={colors.textMuted}
-          style={open && styles.flipped}
-        />
+        <Chevron open={open} size={16} />
       </Pressable>
-      {open &&
-        (booked === 0 ? (
-          <>
-            <Divider />
-            <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
-              Καμία κράτηση.
-            </Text>
-          </>
-        ) : (
-          c.people.map((person) => (
-            <View key={person.id}>
+      {open && (
+        <Animated.View entering={FadeIn.duration(150).easing(EASE_OUT_FN)} exiting={FadeOut.duration(100)}>
+          {booked === 0 ? (
+            <>
               <Divider />
-              <View style={styles.person}>
-                <Text style={[typography.body, styles.grow, { color: colors.text }]}>
-                  {person.member_name}
-                </Text>
-                {person.unpaid && <Badge label="οφείλει" tone="warningSoft" />}
+              <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
+                Καμία κράτηση.
+              </Text>
+            </>
+          ) : (
+            c.people.map((person) => (
+              <View key={person.id}>
+                <Divider />
+                <View style={styles.person}>
+                  <Text style={[typography.body, styles.grow, { color: colors.text }]}>
+                    {person.member_name}
+                  </Text>
+                  {person.unpaid && <Badge label="οφείλει" tone="warningSoft" />}
+                </View>
               </View>
-            </View>
-          ))
-        ))}
-      {open && (phase === "upcoming" || phase === "now") && (
-        <>
-          <Divider />
-          <LinkRow
-            label="Προσθήκη μέλους"
-            onPress={() => router.push({ pathname: "/add/[session]", params: { session: c.id } })}
-          />
-        </>
+            ))
+          )}
+          {(phase === "upcoming" || phase === "now") && (
+            <>
+              <Divider />
+              <LinkRow
+                label="Προσθήκη μέλους"
+                onPress={() => router.push({ pathname: "/add/[session]", params: { session: c.id } })}
+              />
+            </>
+          )}
+        </Animated.View>
       )}
     </Section>
   );
@@ -196,7 +204,6 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.xl },
   block: { gap: spacing.sm },
   empty: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
-  footnote: { paddingHorizontal: spacing.lg, lineHeight: 18 },
   pay: {
     minHeight: 64,
     flexDirection: "row",
@@ -208,8 +215,6 @@ const styles = StyleSheet.create({
   },
   grow: { flex: 1, gap: 2 },
   semibold: { fontWeight: "600" },
-  bold: { fontWeight: "700" },
-  collect: { height: 44, justifyContent: "center", paddingHorizontal: spacing.lg, borderRadius: 22 },
   head: {
     minHeight: 64,
     flexDirection: "row",
@@ -218,7 +223,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: spacing.lg,
   },
-  flipped: { transform: [{ rotate: "180deg" }] },
   person: {
     minHeight: 48,
     flexDirection: "row",

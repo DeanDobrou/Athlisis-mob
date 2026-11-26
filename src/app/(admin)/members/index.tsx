@@ -11,7 +11,7 @@ import { Divider, LinkRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
 import { TextField } from "@/components/text-field";
-import { useAdminData } from "@/lib/admin";
+import { seed, useAdminData } from "@/lib/admin";
 import type { AdminMembers, ListedMember } from "@/lib/contract";
 import { shortDate, today } from "@/lib/dates";
 import { memberLine } from "@/lib/memberships";
@@ -127,11 +127,19 @@ export default function MembersScreen() {
 /** A member with their initials, name and `line`, and a Διαχειριστής or Ανενεργό badge; the admin is Εσύ. */
 function MemberRow({ m, self, line: given }: { m: ListedMember; self: boolean; line: Line }) {
   const colors = useColors();
+  const router = useRouter();
   const inactive = m.status === "inactive";
   const line = self ? { text: `Εσύ · ${m.email}`, owes: false } : given;
 
   return (
-    <LinkRow href={self ? "/members/profile" : { pathname: "/members/[id]", params: { id: m.id } }}>
+    <LinkRow
+      onPress={() => {
+        if (self) return router.push("/members/profile");
+        // The card draws its header from this row at once; the memberships follow.
+        seed(`member:${m.id}`, m);
+        router.push({ pathname: "/members/[id]", params: { id: m.id } });
+      }}
+    >
       <Avatar first={m.first_name} last={m.last_name} size={40} />
       <View style={styles.lines}>
         <Text style={[typography.headline, { color: inactive ? colors.textMuted : colors.text }]}>

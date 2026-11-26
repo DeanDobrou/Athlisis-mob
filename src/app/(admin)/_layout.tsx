@@ -1,5 +1,6 @@
 import { usePathname } from "expo-router";
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
+import { useState } from "react";
 import { StyleSheet } from "react-native";
 
 import { ActionSheetHost } from "@/components/action-sheet";
@@ -14,6 +15,9 @@ const TABS = ["today", "schedule", "memberships", "members"];
 export default function AdminLayout() {
   const colors = useColors();
   const pathname = usePathname();
+  const tab = TABS.indexOf(pathname.split("/")[1]);
+  const [lastTab, setLastTab] = useState(0);
+  if (tab !== -1 && tab !== lastTab) setLastTab(tab);
   // On Android a sheet or modal opens inside the tab, under the bar, so the bar steps aside for it.
   const sheetOpen = [
     "/members/details",
@@ -28,7 +32,7 @@ export default function AdminLayout() {
       <TabList asChild>
         <TabBar
           tabs={TABS.length}
-          active={Math.max(0, TABS.indexOf(pathname.split("/")[1]))}
+          active={tab === -1 ? lastTab : tab}
           hidden={sheetOpen}
         >
           <TabTrigger name="today" href="/today" asChild>

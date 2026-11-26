@@ -1,11 +1,13 @@
 import { SymbolView } from "expo-symbols";
+import { useEffect, useRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /**
- * A number set one step at a time with − and +, kept between `min` and `max`.
- * Screen readers get one adjustable control named `label`, swiped up and down.
+ * A number set one step at a time with − and +, kept between `min` and `max`;
+ * held down, a button keeps stepping, faster after a few steps. Screen readers
+ * get one adjustable control named `label`, swiped up and down.
  */
 export function Stepper({
   label,
@@ -21,10 +23,26 @@ export function Stepper({
   max?: number;
 }) {
   const colors = useColors();
+  const holding = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(holding.current), []);
+
   const step = (by: number) => {
     const next = value + by;
     if (next >= min && next <= max) onChange(next);
   };
+  function hold(by: number) {
+    let next = value;
+    let count = 0;
+    const tick = () => {
+      if (next + by < min || next + by > max) return;
+      next += by;
+      onChange(next);
+      count += 1;
+      holding.current = setTimeout(tick, count > 6 ? 50 : 110);
+    };
+    tick();
+  }
+  const release = () => clearTimeout(holding.current);
 
   return (
     <View
@@ -40,12 +58,16 @@ export function Stepper({
         icon={{ ios: "minus", android: "remove", web: "remove" }}
         disabled={value <= min}
         onPress={() => step(-1)}
+        onHold={() => hold(-1)}
+        onRelease={release}
       />
       <Text style={[typography.headline, styles.value, { color: colors.text }]}>{value}</Text>
       <StepButton
         icon={{ ios: "plus", android: "add", web: "add" }}
         disabled={value >= max}
         onPress={() => step(1)}
+        onHold={() => hold(1)}
+        onRelease={release}
       />
     </View>
   );
@@ -55,10 +77,14 @@ function StepButton({
   icon,
   disabled,
   onPress,
+  onHold,
+  onRelease,
 }: {
   icon: { ios: "minus" | "plus"; android: "remove" | "add"; web: "remove" | "add" };
   disabled: boolean;
   onPress: () => void;
+  onHold: () => void;
+  onRelease: () => void;
 }) {
   const colors = useColors();
 
@@ -66,6 +92,9 @@ function StepButton({
     <Pressable
       disabled={disabled}
       onPress={onPress}
+      onLongPress={onHold}
+      delayLongPress={400}
+      onPressOut={onRelease}
       style={({ pressed }) => [
         styles.button,
         pressed && { backgroundColor: colors.accent },
