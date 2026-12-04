@@ -68,6 +68,16 @@ export function weekTitle(week: string): string {
     : `${date(week)} ${SHORT_MONTHS[month(week)]} – ${date(friday)} ${SHORT_MONTHS[month(friday)]}`;
 }
 
+/** 2026-11-11 as Νοεμβρίου, as in Εισπράξεις Νοεμβρίου. */
+export function monthOf(day: string): string {
+  return MONTHS_OF[Number(day.slice(5, 7)) - 1];
+}
+
+/** 2026-11-11 as 11 Νοεμβρίου. */
+export function dayMonth(day: string): string {
+  return `${Number(day.slice(8))} ${MONTHS_OF[Number(day.slice(5, 7)) - 1]}`;
+}
+
 /** 2026-09-28 as 28/9. */
 export function shortDate(day: string): string {
   const [, month, date] = day.split("-");
@@ -81,9 +91,9 @@ export function longDate(day: string): string {
 
 /** The gym trains Monday to Friday. */
 export const WEEKDAYS = ["Δευ", "Τρι", "Τετ", "Πεμ", "Παρ"];
-export const WEEKDAY_NAMES = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή"];
+export const WEEKDAY_NAMES = ["Δευτέρα", "Τρίτη", "Τετάρτη", "Πέμπτη", "Παρασκευή", "Σάββατο", "Κυριακή"];
 
-/** The full weekday name of a Monday-to-Friday date. */
+/** The full weekday name of a date. */
 export function weekdayName(day: string): string {
   return WEEKDAY_NAMES[(new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7];
 }

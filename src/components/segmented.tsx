@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 
+import { EASE_OUT } from "@/lib/motion";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 const INSET = 3;
 const BORDER = 1;
 const DURATION = 200;
-const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1);
 
 /** A pill-shaped switch between options, the fill sliding to the selected one. */
 export function Segmented({

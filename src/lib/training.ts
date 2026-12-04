@@ -1,4 +1,4 @@
-import type { Booking, MemberClass } from "@/lib/contract";
+import type { Booking, MemberClass, WeekClass } from "@/lib/contract";
 import { minutesUntil } from "@/lib/dates";
 
 /** Members may cancel until this many minutes before a class, as on the server. */
@@ -16,6 +16,19 @@ export const SHOW_CHECK_IN: boolean = false;
 
 /** At this many free places or fewer, a class shows as filling up. */
 export const FEW_PLACES = 3;
+
+/** Where a class stands: cancelled, over, running, or still to come. */
+export type ClassPhase = "cancelled" | "ended" | "now" | "upcoming";
+
+/** The class's phase at `now`. Over is the server's last word or the phone's clock, whichever came first. */
+export function classPhase(
+  c: Pick<WeekClass, "day" | "start_time" | "end_time" | "status" | "is_past">,
+  now: Date,
+): ClassPhase {
+  if (c.status === "cancelled") return "cancelled";
+  if (c.is_past || minutesUntil(c.day, c.end_time, now) <= 0) return "ended";
+  return minutesUntil(c.day, c.start_time, now) <= 0 ? "now" : "upcoming";
+}
 
 /**
  * What a class is for the member right now, which decides what they can do
@@ -49,10 +62,9 @@ export function classStatus(item: MemberClass, classes: MemberClass[], now: Date
   };
   const booking = item.my_booking;
 
-  if (item.status === "cancelled") return { ...base, kind: "cancelled" };
-  if (item.is_past || minutesUntil(item.day, item.end_time, now) <= 0) {
-    return { ...base, kind: "ended", booking };
-  }
+  const phase = classPhase(item, now);
+  if (phase === "cancelled") return { ...base, kind: "cancelled" };
+  if (phase === "ended") return { ...base, kind: "ended", booking };
   if (booking) {
     const kind =
       booking.status === "checked_in"
@@ -79,7 +91,7 @@ const LOOK_TEXT: Record<Exclude<ClassLook, "open">, string> = {
   booked: "έχεις κλείσει θέση",
   attended: "είχες κλείσει θέση",
   gone: "έχει περάσει",
-  full: "πλήρες",
+  full: "γεμάτο",
 };
 
 function lookOf(status: ClassStatus): ClassLook {
@@ -104,6 +116,38 @@ export function classLook(status: ClassStatus): { look: ClassLook; text: string 
   const text =
     look === "open" ? `${status.left} ${status.left === 1 ? "θέση" : "θέσεις"}` : LOOK_TEXT[look];
   return { look, text };
+}
+
+/**
+ * Which of a day's classes, in start order, the week view folds away: all of
+ * them once the day is over, else the finished ones it starts with. `count`
+ * is how many finished; `booked`, whether the member had a place on a day
+ * that is over.
+ */
+export function dayFold(
+  statuses: ClassStatus[],
+): { hidden: number; count: number; booked: boolean } {
+  // A cancelled class is never one to come.
+  const toCome = statuses.some((s) => s.kind !== "ended" && s.kind !== "cancelled");
+  if (!toCome) {
+    const count = statuses.filter((s) => s.kind === "ended").length;
+    return {
+      hidden: count > 0 ? statuses.length : 0,
+      count,
+      booked: statuses.some((s) => lookOf(s) === "attended"),
+    };
+  }
+  // A cancelled class among the finished folds with them; one after the last of them stays in view.
+  let hidden = 0;
+  let count = 0;
+  for (let i = 0; i < statuses.length; i++) {
+    const look = lookOf(statuses[i]);
+    if (look === "gone") {
+      hidden = i + 1;
+      count++;
+    } else if (look !== "cancelled") break;
+  }
+  return { hidden, count, booked: false };
 }
 
 /** The member's next booked class that is not over, for the top of the schedule. */

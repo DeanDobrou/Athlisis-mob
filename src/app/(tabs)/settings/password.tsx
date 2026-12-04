@@ -1,40 +1,46 @@
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useRef, useState } from "react";
 import type { TextInput } from "react-native";
 
-import { Button } from "@/components/button";
 import { FormMessage, ROOM_FOR_RULES, SettingsForm } from "@/components/form-screen";
+import { HeaderButton } from "@/components/header-button";
 import { PasswordRules } from "@/components/password-rules";
 import { TextField } from "@/components/text-field";
-import { useAction } from "@/lib/action";
-import { api } from "@/lib/api";
-import type { TokenReply } from "@/lib/contract";
+import { useAction, useGoBack } from "@/lib/action";
 import { passwordRules } from "@/lib/password";
-import { signInWith } from "@/lib/session";
+import { changePassword } from "@/lib/schedule";
 
 export default function ChangePasswordScreen() {
   const newRef = useRef<TextInput>(null);
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const { pending, error, run } = useAction();
+  const goBack = useGoBack();
 
   const ready = current !== "" && passwordRules(password).every((rule) => rule.met);
 
   function submit() {
     if (!ready) return;
     void run(async () => {
-      // Signed out meanwhile: the new token must not sign this member back in.
-      const changed = await signInWith(() =>
-        api<TokenReply>("/api/user-profile/password", {
-          body: { currentPassword: current, newPassword: password },
-        }),
-      );
-      if (changed) router.back();
+      // Signed out meanwhile: the new token must not sign them back in.
+      if (await changePassword(current, password)) goBack();
     });
   }
 
   return (
     <SettingsForm bottomOffset={ROOM_FOR_RULES}>
+      <Stack.Screen
+        options={{
+          // Typed passwords are not swiped away by accident.
+          gestureEnabled: current === "" && password === "",
+          headerLeft: () => (
+            <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />
+          ),
+          headerRight: () => (
+            <HeaderButton kind="save" onPress={submit} disabled={!ready} pending={pending} />
+          ),
+        }}
+      />
       <TextField
         label="Τρέχων κωδικός"
         secret
@@ -66,8 +72,6 @@ export default function ChangePasswordScreen() {
       <PasswordRules password={password} />
 
       <FormMessage error={error} />
-
-      <Button label="Αποθήκευση" onPress={submit} disabled={!ready} pending={pending} />
     </SettingsForm>
   );
 }

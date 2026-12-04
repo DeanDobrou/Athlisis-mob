@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { TypeNames } from "@/components/type-names";
-import { useAction } from "@/lib/action";
+import { useAction, useGoBack } from "@/lib/action";
 import { useClock } from "@/lib/clock";
 import type { MemberClass } from "@/lib/contract";
 import { minutesUntil, shortDate, timeBefore, weekdayName } from "@/lib/dates";
@@ -26,7 +26,7 @@ export default function ClassSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { classes } = useSchedule();
   const { pending, error, setError, notice, setNotice, run } = useAction();
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const goBack = useGoBack();
   const [asking, setAsking] = useState(false);
   // Check-in, the cancel cutoff and the start are read off this clock below.
   const now = useClock();
@@ -61,11 +61,10 @@ export default function ClassSheet() {
           : "")
       : null;
 
-  const book = (confirmUnpaid: boolean) => {
+  const book = () => {
     void run(async () => {
-      const asked = await bookClass(item.id, confirmUnpaid);
-      if (asked) setConfirm(asked.confirm);
-      else router.back();
+      await bookClass(item.id);
+      goBack();
     });
   };
 
@@ -76,7 +75,7 @@ export default function ClassSheet() {
         setNotice(owed);
         setAsking(false);
       } else {
-        router.back();
+        goBack();
       }
     });
   };
@@ -128,15 +127,7 @@ export default function ClassSheet() {
       case "bookedThatDay":
         return <Text style={muted}>Έχεις ήδη κλείσει θέση αυτή την ημέρα.</Text>;
       case "open":
-        return confirm ? (
-          <>
-            <Text style={[typography.body, { color: colors.text }]}>{confirm}</Text>
-            <Button label="Κλείσε θέση" onPress={() => book(true)} pending={pending} />
-            <Button label="Άκυρο" tone="plain" onPress={() => setConfirm(null)} disabled={pending} />
-          </>
-        ) : (
-          <Button label="Κλείσε θέση" onPress={() => book(false)} pending={pending} />
-        );
+        return <Button label="Κλείσε θέση" onPress={book} pending={pending} />;
       case "full": {
         const nearest = nearestFree();
         if (!nearest) return null;

@@ -3,9 +3,9 @@
 // Replays late server replies around sign-outs and password changes. A fake
 // network holds every request until the check answers it, so each race happens
 // in exactly the order that causes it.
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { MemberClass } from "@/lib/contract";
-import { bookClass, refreshSchedule, saveProfile, useSchedule } from "@/lib/schedule";
+import { bookClass, refreshSchedule, saveProfile, useRole, useSchedule } from "@/lib/schedule";
 import { signIn, signOut, startSetPassword, useSession } from "@/lib/session";
 
 type Call = {
@@ -87,7 +87,7 @@ const scenarios: [string, () => Promise<string | null>][] = [
     async () => {
       await fresh("anna");
       await loadClasses([klass("x")]);
-      const booking = bookClass("x", false);
+      const booking = bookClass("x");
       await tick();
       await signOut();
       await signIn("babis");
@@ -163,7 +163,6 @@ const scenarios: [string, () => Promise<string | null>][] = [
     "a request the server never answers gives up instead of freezing the schedule",
     async () => {
       await fresh("anna");
-      // Holds back the request timeout so the check can run it out at once.
       const realSetTimeout = globalThis.setTimeout;
       const timeouts: (() => void)[] = [];
       globalThis.setTimeout = ((fn: () => void, ms?: number) =>
@@ -175,6 +174,43 @@ const scenarios: [string, () => Promise<string | null>][] = [
       if (useSchedule().refreshing) return "still marked as refreshing";
       await refresh;
       return useSchedule().error ? null : "showed no error";
+    },
+  ],
+  [
+    "the app waits for the role until a sync fails, and waits again after a sign-out",
+    async () => {
+      await fresh("anna");
+      if (useRole() !== null) return `showed the ${useRole()} app before any sync`;
+      const failing = refreshSchedule();
+      (await take("/api/sync")).reply(500, { error: "Σφάλμα." });
+      await failing;
+      if (useRole() !== "member") return `after a failed sync showed ${useRole()}`;
+      await signOut();
+      await signIn("eleni");
+      if (useRole() !== null) return "the next person to sign in skipped the wait";
+      const loading = refreshSchedule();
+      (await take("/api/sync")).reply(200, { classes: [], profile: { role: "admin" } });
+      await loading;
+      return useRole() === "admin" ? null : `an admin profile showed the ${useRole()} app`;
+    },
+  ],
+  [
+    "a refusal that names a field keeps it for the form, and one that does not stays general",
+    async () => {
+      await fresh("anna");
+      const named = api("/api/admin/memberships", { body: {} }).catch((e: unknown) => e);
+      (await take("/api/admin/memberships")).reply(400, {
+        error: "Επικαλύπτεται με άλλη συνδρομή.",
+        field: "starts_on",
+      });
+      const e = await named;
+      if (!(e instanceof ApiError)) return "did not throw an ApiError";
+      if (e.field !== "starts_on") return `read the field as ${e.field}`;
+      if (e.message !== "Επικαλύπτεται με άλλη συνδρομή.") return "lost the server's message";
+      const general = api("/api/admin/memberships/7", { method: "DELETE" }).catch((e: unknown) => e);
+      (await take("/api/admin/memberships/7")).reply(409, { error: "Έχει ήδη ξεκινήσει." });
+      const { field } = (await general) as ApiError;
+      return field === null ? null : `a refusal without a field went under ${field}`;
     },
   ],
 ];

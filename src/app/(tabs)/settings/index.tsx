@@ -1,21 +1,17 @@
 import Constants from "expo-constants";
-import * as Linking from "expo-linking";
-import { useRouter, type Href } from "expo-router";
-import { SymbolView } from "expo-symbols";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Divider, LinkRow, WebRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
-import { sitePage } from "@/lib/api";
 import type { Membership } from "@/lib/contract";
 import { longDate, today } from "@/lib/dates";
-import { groupMemberships, money, standing } from "@/lib/memberships";
+import { euros, groupMemberships, standing } from "@/lib/memberships";
 import { refreshSchedule, useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 export default function AccountScreen() {
   const colors = useColors();
-  const router = useRouter();
   const { memberships, profile } = useSchedule();
 
   return (
@@ -40,13 +36,7 @@ export default function AccountScreen() {
       </Section>
 
       <Section>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/settings/sign-out")}
-          style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.accent }]}
-        >
-          <Text style={[typography.body, { color: colors.destructive }]}>Αποσύνδεση</Text>
-        </Pressable>
+        <LinkRow label="Αποσύνδεση" href="/settings/sign-out" destructive />
       </Section>
 
       <Text style={[typography.footnote, styles.version, { color: colors.textMuted }]}>
@@ -62,7 +52,6 @@ export default function AccountScreen() {
  */
 function MembershipCard({ memberships }: { memberships: Membership[] }) {
   const colors = useColors();
-  const router = useRouter();
   const now = today();
   const { current, upcoming, owedCents } = groupMemberships(memberships, now);
   const main = current[0];
@@ -72,11 +61,9 @@ function MembershipCard({ memberships }: { memberships: Membership[] }) {
 
   return (
     <Section title="Συνδρομή">
-      <Pressable
-        accessibilityRole="button"
+      <LinkRow
+        href="/settings/memberships"
         accessibilityHint="Δες όλες τις συνδρομές και το ιστορικό"
-        onPress={() => router.push("/settings/memberships")}
-        style={({ pressed }) => [styles.link, pressed && { backgroundColor: colors.accent }]}
       >
         <View style={[styles.grow, styles.lines]}>
           <Text style={[typography.headline, { color: colors.text }]}>
@@ -105,74 +92,19 @@ function MembershipCard({ memberships }: { memberships: Membership[] }) {
           )}
           {owedCents > 0 && (
             <Text style={[typography.subhead, styles.bold, { color: colors.destructive }]}>
-              Οφειλή {money.format(owedCents / 100)}
+              Οφειλή {euros(owedCents)}
             </Text>
           )}
         </View>
-        {process.env.EXPO_OS === "ios" && (
-          <SymbolView name="chevron.right" size={14} tintColor={colors.textMuted} />
-        )}
-      </Pressable>
+      </LinkRow>
     </Section>
   );
 }
 
-function LinkRow({ label, href }: { label: string; href: Href }) {
-  const colors = useColors();
-  const router = useRouter();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push(href)}
-      style={({ pressed }) => [styles.link, pressed && { backgroundColor: colors.accent }]}
-    >
-      <Text style={[typography.body, styles.grow, { color: colors.text }]}>{label}</Text>
-      {process.env.EXPO_OS === "ios" && (
-        <SymbolView name="chevron.right" size={14} tintColor={colors.textMuted} />
-      )}
-    </Pressable>
-  );
-}
-
-/** A row that opens a page of the gym's site in the browser. */
-function WebRow({ label, path }: { label: string; path: string }) {
-  const colors = useColors();
-
-  return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => void Linking.openURL(sitePage(path))}
-      style={({ pressed }) => [styles.link, pressed && { backgroundColor: colors.accent }]}
-    >
-      <Text style={[typography.body, styles.grow, { color: colors.text }]}>{label}</Text>
-      <SymbolView
-        name={{ ios: "arrow.up.right", android: "open_in_new", web: "open_in_new" }}
-        size={14}
-        tintColor={colors.textMuted}
-      />
-    </Pressable>
-  );
-}
-
-function Divider() {
-  const colors = useColors();
-  return <View style={[styles.divider, { backgroundColor: colors.border }]} />;
-}
-
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.xl },
-  row: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 2 },
-  link: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
   grow: { flex: 1 },
   lines: { gap: 2 },
   bold: { fontWeight: "600" },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: spacing.lg },
   version: { textAlign: "center" },
 });

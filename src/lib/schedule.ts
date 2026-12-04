@@ -4,7 +4,6 @@ import { Platform } from "react-native";
 
 import { api, apiIfChanged, ApiError, errorMessage } from "@/lib/api";
 import type {
-  BookRefusal,
   BookReply,
   CancelReply,
   EmailReply,
@@ -12,8 +11,9 @@ import type {
   Membership,
   Profile,
   SyncData,
+  TokenReply,
 } from "@/lib/contract";
-import { getToken, onSignOut } from "@/lib/session";
+import { getToken, onSignOut, signInWith } from "@/lib/session";
 
 type ScheduleState = {
   classes: MemberClass[] | null;
@@ -21,6 +21,8 @@ type ScheduleState = {
   profile: Profile | null;
   refreshing: boolean;
   error: string | null;
+  /** A sync has finished since sign-in, even a failed one: no profile now means none is coming. */
+  checked: boolean;
 };
 
 /** The parts of a sync reply the app shows; an older server leaves memberships and profile out. */
@@ -45,6 +47,7 @@ let state: ScheduleState = {
   profile: null,
   refreshing: false,
   error: null,
+  checked: false,
 };
 let etag: string | null = null;
 let cacheRead = false;
@@ -72,6 +75,16 @@ function subscribe(listener: () => void) {
 /** The schedule, re-rendering the component when it changes. */
 export function useSchedule(): ScheduleState {
   return useSyncExternalStore(subscribe, () => state);
+}
+
+/**
+ * Which app the signed-in person sees, re-rendering only when it changes. Null
+ * until the profile arrives or a sync fails; with no profile the member app shows the error.
+ */
+export function useRole(): "admin" | "member" | null {
+  return useSyncExternalStore(subscribe, () =>
+    state.profile ? (state.profile.role === "admin" ? "admin" : "member") : state.checked ? "member" : null,
+  );
 }
 
 async function readCache() {
@@ -125,13 +138,13 @@ export async function refreshSchedule(): Promise<void> {
         cache?.write(JSON.stringify({ etag, ...shown(fresh.data) }));
       } catch {}
     }
-    set({ refreshing: false });
+    set({ refreshing: false, checked: true });
   } catch (e) {
     if (session !== started) return;
     // Failed on a token a password change has since replaced: try again with the new one.
     const replaced = getToken() !== token;
     if (replaced) again = true;
-    set({ refreshing: false, error: replaced ? null : errorMessage(e) });
+    set({ refreshing: false, checked: true, error: replaced ? null : errorMessage(e) });
   }
 
   if (again) {
@@ -189,29 +202,28 @@ export async function confirmEmail(code: string): Promise<void> {
   );
 }
 
+/**
+ * Changes the password and carries on with the new token the server replies
+ * with. False when someone signed out meanwhile, so the new token was dropped.
+ */
+export function changePassword(currentPassword: string, newPassword: string): Promise<boolean> {
+  return signInWith(() =>
+    api<TokenReply>("/api/user-profile/password", { body: { currentPassword, newPassword } }),
+  );
+}
+
 function patch(classId: string, change: (c: MemberClass) => MemberClass) {
   set({ classes: state.classes?.map((c) => (c.id === classId ? change(c) : c)) ?? null });
 }
 
-/**
- * Books a class. With no coverage the server asks first: this returns its
- * message and books nothing until called again with `confirmUnpaid`.
- */
-export async function bookClass(
-  classId: string,
-  confirmUnpaid: boolean,
-): Promise<{ confirm: string } | null> {
-  try {
-    await mutate(
-      () => api<BookReply>("/api/bookings", { body: { classId, confirm: confirmUnpaid } }),
-      ({ id }) =>
-        patch(classId, (c) => ({ ...c, booked: c.booked + 1, my_booking: { id, status: "booked" } })),
-    );
-    return null;
-  } catch (e) {
-    if (e instanceof ApiError && (e.body as BookRefusal | null)?.confirm) return { confirm: e.message };
-    throw e;
-  }
+/** Books a class. With no coverage the server starts a new unpaid membership for it. */
+export async function bookClass(classId: string): Promise<void> {
+  await mutate(
+    // `confirm` is for a server that still asks before booking without coverage.
+    () => api<BookReply>("/api/bookings", { body: { classId, confirm: true } }),
+    ({ id }) =>
+      patch(classId, (c) => ({ ...c, booked: c.booked + 1, my_booking: { id, status: "booked" } })),
+  );
 }
 
 /** Cancels a booking. Returns what the member still owes, if anything. */
@@ -237,5 +249,12 @@ onSignOut(() => {
   cacheRead = false;
   again = false;
   if (cache?.exists) cache.delete();
-  set({ classes: null, memberships: null, profile: null, refreshing: false, error: null });
+  set({
+    classes: null,
+    memberships: null,
+    profile: null,
+    refreshing: false,
+    error: null,
+    checked: false,
+  });
 });

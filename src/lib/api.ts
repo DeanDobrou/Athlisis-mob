@@ -7,12 +7,12 @@ export const sitePage = (path: string) => `${baseUrl}${path}`;
 const SOMETHING_WENT_WRONG = "Κάτι πήγε στραβά. Δοκίμασε ξανά.";
 const TIMEOUT_MS = 20_000;
 
-/** A refused or failed request, with the message and reply body from the server. */
+/** A refused or failed request, with the server's message and the form field it names, if any. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
-    readonly body: unknown = null,
+    readonly field: string | null = null,
   ) {
     super(message);
   }
@@ -65,14 +65,13 @@ async function request(path: string, options: Options = {}) {
   }
 
   if (!response.ok && response.status !== 304) {
-    const reply = (data as { error?: unknown } | null)?.error;
-    const message = typeof reply === "string" ? reply : SOMETHING_WENT_WRONG;
-    // Not for a token the session has moved on from: one a password change
-    // replaced, or a first-password token from a step the member backed out of.
+    const reply = data as { error?: unknown; field?: unknown } | null;
+    const message = typeof reply?.error === "string" ? reply.error : SOMETHING_WENT_WRONG;
     if (response.status === 401 && token && token === sessionToken()) {
       await signOut(message);
     }
-    throw new ApiError(response.status, message, data);
+    const field = typeof reply?.field === "string" ? reply.field : null;
+    throw new ApiError(response.status, message, field);
   }
 
   return { response, data };

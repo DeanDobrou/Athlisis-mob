@@ -1,7 +1,12 @@
+import { router, Stack, useNavigation } from "expo-router";
+// SDK 57 ships this hook here; from SDK 58 it is also exported by "expo-router".
+import { usePreventRemove } from "expo-router/react-navigation";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
+import { showActionSheet } from "@/components/action-sheet";
+import { HeaderButton } from "@/components/header-button";
 import { useTabBarSpace } from "@/components/tab-bar";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -62,6 +67,52 @@ export function SettingsForm({
     >
       {children}
     </KeyboardAwareScrollView>
+  );
+}
+
+/**
+ * A modal's header: Άκυρο, and with `save` the save button. While `pending`,
+ * neither button nor a swipe can close it. With `keep` (unsaved changes), Άκυρο,
+ * a swipe down and Android's back all ask first: the sheet springs back and
+ * Απόρριψη αλλαγών closes it. A request that closes the form on success does so
+ * while still pending, so it is never asked. Without `title` it keeps the one
+ * its layout gives.
+ */
+export function FormHeader({
+  title,
+  pending = false,
+  keep = false,
+  save,
+}: {
+  title?: string;
+  pending?: boolean;
+  keep?: boolean;
+  save?: { onPress: () => void; disabled: boolean };
+}) {
+  const navigation = useNavigation();
+  usePreventRemove(keep && !pending, ({ data }) =>
+    showActionSheet({
+      actions: [
+        {
+          label: "Απόρριψη αλλαγών",
+          destructive: true,
+          onPress: () => navigation.dispatch(data.action),
+        },
+      ],
+    }),
+  );
+
+  return (
+    <Stack.Screen
+      options={{
+        ...(title !== undefined && { title }),
+        gestureEnabled: !pending,
+        headerLeft: () => (
+          <HeaderButton kind="cancel" onPress={() => router.back()} disabled={pending} />
+        ),
+        headerRight: save ? () => <HeaderButton kind="save" {...save} pending={pending} /> : undefined,
+      }}
+    />
   );
 }
 

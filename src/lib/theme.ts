@@ -1,9 +1,9 @@
 import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
-import { useColorScheme, type TextStyle } from "react-native";
+import { Appearance, useColorScheme, type TextStyle } from "react-native";
 
 /**
  * Graphite: cool neutral greys with a near-black `primary`. `primarySoft` is
- * the soft grey behind the active tab and today in the month view.
+ * the soft grey behind the active tab.
  */
 const light = {
   background: "#FFFFFF",
@@ -19,10 +19,16 @@ const light = {
   destructive: "#E7000B",
   destructiveFill: "#E7000B",
   destructiveSoft: "#FEE2E2",
-  /** Behind today's column in the week timetable. */
-  todayTint: "#E6EAEF",
-  /** A class that is filling up. */
+  /** A class that is filling up, and its soft chip behind. */
   warning: "#B45309",
+  warningSoft: "#FEF3E2",
+  /** A class with places, and its soft chip behind. */
+  success: "#166534",
+  successSoft: "#DCFCE7",
+  /** A neutral chip: a full class, a past one of yours. */
+  chip: "#E3E7EC",
+  /** A switch that is on. */
+  switchOn: "#14171A",
 };
 
 export type Colors = typeof light;
@@ -40,15 +46,19 @@ const dark: Colors = {
   border: "#FFFFFF29",
   primary: "#F4F6F8",
   onPrimary: "#14171A",
-  // Light enough to mark the active tab and today against the dark background.
+  // Light enough to mark the active tab against the dark background.
   primarySoft: "#4A545F",
   accent: "#262B31",
   destructive: "#FF6467",
   destructiveFill: "#DC2626",
   destructiveSoft: "#450A0A",
-  // Kept dim: a brighter tint drops the type colours drawn on it below 3:1.
-  todayTint: "#262C33",
   warning: "#F5A524",
+  warningSoft: "#3A2508",
+  success: "#86EFAC",
+  successSoft: "#12331F",
+  chip: "#2E343B",
+  // The light `primary` would hide the switch's white thumb, so iOS's own dark-mode green.
+  switchOn: "#30D158",
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
@@ -85,6 +95,19 @@ export function groupedScreenOptions(colors: Colors) {
   };
 }
 
+/** Options for a form that edits the account, over the tab with ✕ and ✓ in its nav bar. */
+export const modalOptions = {
+  presentation: "modal",
+  // Android treats "modal" as a push and slides it in from the right like a page. Its own
+  // modal motion instead: it rises a little as it fades in, and leaves with a short fade.
+  // shortcut: the fade hides react-native-screens' empty-screen race on close (PR #5267); go back
+  // to slide_from_bottom once a screens release with it is in a store build.
+  animation: process.env.EXPO_OS === "android" ? "fade_from_bottom" : "default",
+  headerLargeTitleEnabled: false,
+  // Android puts titles on the left; iOS always centres them.
+  headerTitleAlign: "center",
+} as const;
+
 /** Options for a screen shown as a bottom sheet sized to its content. */
 export function sheetOptions(colors: Colors) {
   return {
@@ -100,6 +123,11 @@ export function sheetOptions(colors: Colors) {
 /** The colours for the phone's current light or dark setting. */
 export function useColors(): Colors {
   return useIsDark() ? dark : light;
+}
+
+/** The same colours, for code outside a component that runs on demand. */
+export function currentColors(): Colors {
+  return Appearance.getColorScheme() === "dark" ? dark : light;
 }
 
 /** The navigation theme for headers and screen backgrounds, from the same colours. */

@@ -1,10 +1,20 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 
-import { radius, spacing, typography, useColors } from "@/lib/theme";
+import { pressScale } from "@/lib/motion";
+import { radius, spacing, typography, useColors, type Colors } from "@/lib/theme";
+
+type Tone = "primary" | "warning" | "danger" | "dangerOutline" | "plain";
+const FILLS: Partial<Record<Tone, keyof Colors>> = {
+  primary: "primary",
+  warning: "warning",
+  danger: "destructiveFill",
+};
 
 /**
  * A full-width button, dimmed when disabled, with a spinner while pending.
- * `danger` is filled red, `dangerOutline` is outlined in red, `plain` is text only.
+ * `warning` is filled amber, for taking money; `danger` is filled red,
+ * `dangerOutline` is outlined in red, `plain` is text only.
  */
 export function Button({
   label,
@@ -17,15 +27,16 @@ export function Button({
   onPress: () => void;
   disabled?: boolean;
   pending?: boolean;
-  tone?: "primary" | "danger" | "dangerOutline" | "plain";
+  tone?: Tone;
 }) {
   const colors = useColors();
-  const ink =
-    tone === "primary" || tone === "danger"
-      ? colors.onPrimary
-      : tone === "dangerOutline"
-        ? colors.destructive
-        : colors.textMuted;
+  const reduceMotion = useReducedMotion();
+  const fill = FILLS[tone];
+  const ink = fill
+    ? colors.onPrimary
+    : tone === "dangerOutline"
+      ? colors.destructive
+      : colors.textMuted;
 
   return (
     <Pressable
@@ -33,26 +44,27 @@ export function Button({
       accessibilityState={{ disabled: disabled || pending, busy: pending }}
       disabled={disabled || pending}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor:
-            tone === "primary"
-              ? colors.primary
-              : tone === "danger"
-                ? colors.destructiveFill
-                : "transparent",
-          borderColor: tone === "dangerOutline" ? colors.destructive : "transparent",
-          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
-        },
-      ]}
     >
-      {pending ? (
-        <ActivityIndicator color={ink} />
-      ) : (
-        <Text style={[typography.headline, { color: ink }]}>
-          {label}
-        </Text>
+      {({ pressed }) => (
+        <Animated.View
+          style={[
+            styles.button,
+            {
+              backgroundColor: fill ? colors[fill] : "transparent",
+              borderColor: tone === "dangerOutline" ? colors.destructive : "transparent",
+              opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+            },
+            pressScale(pressed, reduceMotion),
+          ]}
+        >
+          {pending ? (
+            <ActivityIndicator color={ink} />
+          ) : (
+            <Text style={[typography.headline, styles.label, { color: ink }]}>
+              {label}
+            </Text>
+          )}
+        </Animated.View>
       )}
     </Pressable>
   );
@@ -60,7 +72,9 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    height: 50,
+    // At least 50 high, taller when a long label wraps at a large font size.
+    minHeight: 50,
+    paddingVertical: spacing.sm,
     borderWidth: 1,
     borderRadius: radius.lg,
     borderCurve: "continuous",
@@ -68,4 +82,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: spacing.lg,
   },
+  label: { textAlign: "center" },
 });
