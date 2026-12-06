@@ -44,6 +44,8 @@ export default function TodayScreen() {
   const now = today();
   const next = data.upcoming.find((c) => c.status !== "cancelled")?.id;
   const isOpen = (id: string) => open[id] ?? id === next;
+  // With no classes, nobody comes in to pay: the section would only say all have paid.
+  const showPays = data.upcoming.length > 0 || data.finished.length > 0 || data.pays.length > 0;
   const card = (c: WeekClass) => (
     <Animated.View key={c.id} layout={SETTLE}>
       <ClassCard
@@ -64,30 +66,32 @@ export default function TodayScreen() {
         </Text>
         <FormMessage error={error} />
 
-        <Animated.View layout={SETTLE}>
-          <Section title="Πληρώνουν σήμερα">
-            {data.pays.length === 0 ? (
-              <AnimatedText
-                entering={FadeIn.duration(200)}
-                style={[typography.subhead, styles.empty, { color: colors.textMuted }]}
-              >
-                Όσοι έρχονται σήμερα έχουν πληρώσει.
-              </AnimatedText>
-            ) : (
-              data.pays.map((pay, i) => (
-                <Animated.View
-                  key={`${pay.membership_id}-${pay.start_time}`}
+        {showPays && (
+          <Animated.View layout={SETTLE}>
+            <Section title="Πληρώνουν σήμερα">
+              {data.pays.length === 0 ? (
+                <AnimatedText
                   entering={FadeIn.duration(200)}
-                  exiting={FadeOut.duration(150)}
-                  layout={SETTLE}
+                  style={[typography.subhead, styles.empty, { color: colors.textMuted }]}
                 >
-                  {i > 0 && <Divider />}
-                  <PayRow pay={pay} onCollect={() => router.push(`/membership/${pay.membership_id}`)} />
-                </Animated.View>
-              ))
-            )}
-          </Section>
-        </Animated.View>
+                  Όσοι έρχονται σήμερα έχουν πληρώσει.
+                </AnimatedText>
+              ) : (
+                data.pays.map((pay, i) => (
+                  <Animated.View
+                    key={`${pay.membership_id}-${pay.start_time}`}
+                    entering={FadeIn.duration(200)}
+                    exiting={FadeOut.duration(150)}
+                    layout={SETTLE}
+                  >
+                    {i > 0 && <Divider />}
+                    <PayRow pay={pay} onCollect={() => router.push(`/membership/${pay.membership_id}`)} />
+                  </Animated.View>
+                ))
+              )}
+            </Section>
+          </Animated.View>
+        )}
 
         <Animated.View layout={SETTLE} style={styles.block}>
           <SectionTitle>Μαθήματα σήμερα</SectionTitle>
