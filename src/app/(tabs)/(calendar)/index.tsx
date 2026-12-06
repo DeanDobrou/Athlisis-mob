@@ -1,6 +1,6 @@
 import { usePathname, useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -147,18 +147,6 @@ export default function CalendarScreen() {
     setFocus(focusFor(pages[index]));
   }
 
-  // A new width (a resized window, split screen) leaves the months at the old one's offset,
-  // between two pages: back onto the month on show.
-  const onResized = useEffectEvent(() => {
-    list.current?.scrollToOffset({ offset: current * pageWidth, animated: false });
-  });
-  const lastWidth = useRef(pageWidth);
-  useLayoutEffect(() => {
-    if (lastWidth.current === pageWidth) return;
-    lastWidth.current = pageWidth;
-    onResized();
-  }, [pageWidth]);
-
   function goToday() {
     if (mode === "month") list.current?.scrollToIndex({ index: openingIndex, animated: true });
     setFocus(start);
@@ -292,7 +280,9 @@ export default function CalendarScreen() {
                   }}
                 >
                   <FlatList
-                    key={`${pages[0]}:${pages.length}`}
+                    // A new width remounts it on the month on show: scrolling the old list instead
+                    // lands short on the last months, as Android stops it at the old width's end.
+                    key={`${pages[0]}:${pages.length}:${pageWidth}`}
                     style={{ width: pageWidth }}
                     ref={list}
                     horizontal

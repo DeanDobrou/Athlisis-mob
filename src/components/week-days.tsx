@@ -111,7 +111,9 @@ export function WeekDays({
   const stripWidth = width - PAD * 2;
   const cell = stripWidth / WEEK;
   const weeks = days.length / WEEK;
-  const listKey = `${days[0]}:${days.length}`;
+  // A new width (a resized window, split screen, a foldable opened) remounts it too: scrolling the
+  // old list instead lands short on the last days, as Android stops it at the old width's end.
+  const listKey = `${days[0]}:${days.length}:${width}`;
 
   // The day the pages are on, ahead of `selected` while a swipe reports back.
   const shown = useRef(index);
@@ -222,20 +224,6 @@ export function WeekDays({
     setPush({ from, to: days[index], dir, at: index });
   });
   useLayoutEffect(() => onSelected(), [index, today]);
-
-  // A new width (a resized window, split screen) leaves the list at the old one's offset, between
-  // two days: it goes back onto the day it was on. A push puts it there itself when it ends.
-  const onResized = useEffectEvent(() => {
-    if (pushing.current) return;
-    jump(shown.current);
-    list.current?.scrollToOffset({ offset: shown.current * width, animated: false });
-  });
-  const lastWidth = useRef(width);
-  useLayoutEffect(() => {
-    if (lastWidth.current === width) return;
-    lastWidth.current = width;
-    onResized();
-  }, [width]);
 
   // An effect event, so a push that ends after the weeks changed reads the new ones.
   const finish = useEffectEvent(() => {
