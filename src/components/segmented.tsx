@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 
+import { AnimatedText } from "@/components/text";
 import { EASE_OUT } from "@/lib/motion";
 import { spacing, typography, useColors } from "@/lib/theme";
 
@@ -54,7 +55,7 @@ export function Segmented({
             hitSlop={{ top: spacing.sm, bottom: spacing.sm }}
             style={styles.segment}
           >
-            <Animated.Text
+            <AnimatedText
               style={[
                 typography.subhead,
                 styles.label,
@@ -67,7 +68,7 @@ export function Segmented({
               ]}
             >
               {label}
-            </Animated.Text>
+            </AnimatedText>
           </Pressable>
         );
       })}

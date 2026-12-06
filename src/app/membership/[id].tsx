@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { showActionSheet } from "@/components/action-sheet";
@@ -13,6 +13,7 @@ import { PlanPicker } from "@/components/plan-picker";
 import { Divider, LinkRow, ValueRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { Segmented } from "@/components/segmented";
+import { Text } from "@/components/text";
 import { TextLink } from "@/components/text-link";
 import { showToast } from "@/components/toast";
 import { useAction, useGoBack } from "@/lib/action";

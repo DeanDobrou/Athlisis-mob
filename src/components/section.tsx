@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { radius, spacing, typography, useColors } from "@/lib/theme";
 
 /** Rows grouped on one card, under an optional small heading. */

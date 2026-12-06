@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { Avatar } from "@/components/avatar";
@@ -11,6 +11,7 @@ import { Pill } from "@/components/pill";
 import { Divider } from "@/components/rows";
 import { Section } from "@/components/section";
 import { Segmented } from "@/components/segmented";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { TextLink } from "@/components/text-link";
 import { useAction } from "@/lib/action";

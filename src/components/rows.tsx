@@ -2,9 +2,10 @@ import * as Linking from "expo-linking";
 import { useRouter, type Href } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { Stepper } from "@/components/stepper";
+import { Text } from "@/components/text";
 import { sitePage } from "@/lib/api";
 import { spacing, typography, useColors } from "@/lib/theme";
 

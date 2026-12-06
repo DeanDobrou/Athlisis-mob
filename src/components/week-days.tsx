@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   cubicBezier,
   Easing,
@@ -25,6 +25,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { Text, useFontScale } from "@/components/text";
 import { TypeNames } from "@/components/type-names";
 import type { MemberClass } from "@/lib/contract";
 import { dayMonth, weekdayName, WEEKDAYS } from "@/lib/dates";
@@ -45,7 +46,15 @@ const PAD = 10;
  * A page narrower than this, about a 320dp screen (a folded phone's cover screen), is too tight
  * for the full words: the week's title shortens its month and a class shows its places as a number.
  */
-export const NARROW_PAGE = 290;
+const NARROW_PAGE = 290;
+
+/** Whether a page this wide is narrow: with the phone's text larger, sooner, as its words take more room. */
+export function useNarrow(width: number): boolean {
+  return width / useFontScale() < NARROW_PAGE;
+}
+
+/** The date's circle in the week's strip, at the phone's usual font size. */
+const DATE_SIZE = 30;
 /**
  * One curve and length for every move here: the push between days, the card's height and the rows
  * the fold shifts. Sharing them keeps the card in step with what it holds.
@@ -405,6 +414,8 @@ const StripDay = memo(function StripDay({
   onSelect: (day: string) => void;
 }) {
   const colors = useColors();
+  // The circle grows with its number, so the booked dot stays clear of it.
+  const scale = useFontScale();
   const ink = isToday ? colors.onPrimary : past ? colors.textMuted : colors.text;
   return (
     <Pressable
@@ -419,9 +430,15 @@ const StripDay = memo(function StripDay({
       <Text style={[styles.weekday, { color: isToday ? colors.text : colors.textMuted }]}>
         {label}
       </Text>
-      <View style={[styles.date, isToday && { backgroundColor: colors.primary }]}>
+      <View
+        style={[
+          styles.date,
+          { width: DATE_SIZE * scale, height: DATE_SIZE * scale, borderRadius: (DATE_SIZE * scale) / 2 },
+          isToday && { backgroundColor: colors.primary },
+        ]}
+      >
         <Text style={[styles.dateText, { color: ink }]}>{Number(day.slice(8))}</Text>
-        {booked && <View style={[styles.bookedDot, { backgroundColor: ink }]} />}
+        {booked && <View style={[styles.bookedDot, { bottom: 2 * scale, backgroundColor: ink }]} />}
       </View>
     </Pressable>
   );
@@ -455,6 +472,7 @@ export const DayPage = memo(function DayPage({
   onListed?: (day: string, mounted: boolean) => void;
 }) {
   const colors = useColors();
+  const narrow = useNarrow(width);
   useEffect(() => {
     if (!onListed) return;
     onListed(day, true);
@@ -538,7 +556,7 @@ export const DayPage = memo(function DayPage({
                     look={look}
                     text={text}
                     left={status.left}
-                    narrow={width < NARROW_PAGE}
+                    narrow={narrow}
                     active={item.id === activeId}
                     onOpen={onOpen}
                   />
@@ -693,9 +711,9 @@ const styles = StyleSheet.create({
   indicator: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 14 },
   day: { alignItems: "center", gap: 3, paddingTop: 8, paddingBottom: 10 },
   weekday: { fontSize: 12, fontWeight: "600" },
-  date: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  date: { alignItems: "center", justifyContent: "center" },
   dateText: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  bookedDot: { position: "absolute", bottom: 2, width: 4, height: 4, borderRadius: 2 },
+  bookedDot: { position: "absolute", width: 4, height: 4, borderRadius: 2 },
   pages: { alignItems: "flex-start" },
   layer: { position: "absolute", top: 0, left: 0 },
   page: { paddingHorizontal: PAD, paddingBottom: PAD },
@@ -724,7 +742,8 @@ const styles = StyleSheet.create({
   },
   // A narrow page gives the names what it can, so a long one like Weightlifting stays whole.
   rowNarrow: { gap: 6, paddingLeft: 12, paddingRight: 8 },
-  time: { width: 52, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  // Wide enough for every time at the usual font size, so the names line up; wider as the text grows.
+  time: { minWidth: 52, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
   names: { flex: 1, minWidth: 0 },
   name: { fontSize: 15, fontWeight: "600" },
   capsule: {

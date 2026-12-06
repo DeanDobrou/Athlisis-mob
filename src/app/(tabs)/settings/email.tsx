@@ -1,10 +1,10 @@
 import { router, Stack } from "expo-router";
 import { useRef, useState } from "react";
-import { Text, type TextInput } from "react-native";
 
 import { Button } from "@/components/button";
 import { FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/components/form-screen";
 import { HeaderButton } from "@/components/header-button";
+import { Text, type TextInput } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { TextLink } from "@/components/text-link";
 import { useAction, useGoBack } from "@/lib/action";

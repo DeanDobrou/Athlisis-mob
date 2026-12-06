@@ -1,6 +1,8 @@
 import { DarkTheme, DefaultTheme, type Theme } from "expo-router";
 import { Appearance, useColorScheme, type TextStyle } from "react-native";
 
+import { headerTitle } from "@/components/header-title";
+
 /**
  * Graphite: cool neutral greys with a near-black `primary`. `primarySoft` is
  * the soft grey behind the active tab.
@@ -90,6 +92,8 @@ export function groupedScreenOptions(colors: Colors) {
       ? {
           headerStyle: { backgroundColor: colors.groupedBackground },
           headerShadowVisible: false,
+          // Its title stops growing with the phone's font size where the rest of the text does.
+          headerTitle,
         }
       : {}),
   };

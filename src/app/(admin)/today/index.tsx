@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -16,6 +16,7 @@ import { Pill } from "@/components/pill";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { AnimatedText, Text } from "@/components/text";
 import { useAdminData } from "@/lib/admin";
 import { useClock } from "@/lib/clock";
 import type { AdminToday, TodayPay, WeekClass } from "@/lib/contract";
@@ -66,12 +67,12 @@ export default function TodayScreen() {
         <Animated.View layout={SETTLE}>
           <Section title="Πληρώνουν σήμερα">
             {data.pays.length === 0 ? (
-              <Animated.Text
+              <AnimatedText
                 entering={FadeIn.duration(200)}
                 style={[typography.subhead, styles.empty, { color: colors.textMuted }]}
               >
                 Όσοι έρχονται σήμερα έχουν πληρώσει.
-              </Animated.Text>
+              </AnimatedText>
             ) : (
               data.pays.map((pay, i) => (
                 <Animated.View

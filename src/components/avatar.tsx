@@ -1,5 +1,6 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
+import { Text } from "@/components/text";
 import { useColors } from "@/lib/theme";
 
 /** A round badge with a person's initials. */

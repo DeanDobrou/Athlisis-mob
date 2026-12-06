@@ -7,7 +7,6 @@ import {
   PixelRatio,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -24,7 +23,8 @@ import { DayClasses, MonthGrid } from "@/components/month-view";
 import { NextTraining } from "@/components/next-training";
 import { Segmented } from "@/components/segmented";
 import { TabScroll } from "@/components/tab-scroll";
-import { NARROW_PAGE, WeekDays } from "@/components/week-days";
+import { Text } from "@/components/text";
+import { useNarrow, WeekDays } from "@/components/week-days";
 import { useClock } from "@/lib/clock";
 import type { MemberClass } from "@/lib/contract";
 import {
@@ -87,7 +87,7 @@ export default function CalendarScreen() {
   // In whole pixels, with the lists held to it: Android pages by a list's pixel width, and a
   // fraction of a pixel off per page adds up over a year of days.
   const pageWidth = PixelRatio.roundToNearestPixel(width - (spacing.lg + 1) * 2);
-  const narrow = pageWidth < NARROW_PAGE;
+  const narrow = useNarrow(pageWidth);
   const { classes, refreshing, error } = useSchedule();
   const [mode, setMode] = useState<Mode>("week");
   const [focus, setFocus] = useState<string | null>(null);

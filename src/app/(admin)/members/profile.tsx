@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { Badge } from "@/components/badge";
 import { Divider, LinkRow, WebRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import { refreshSchedule, useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 

@@ -1,8 +1,9 @@
 import { useState, useSyncExternalStore } from "react";
-import { ActionSheetIOS, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Text } from "@/components/text";
 import { DRAWER_FN } from "@/lib/motion";
 import { onSignOut } from "@/lib/session";
 import { currentColors, spacing, typography, useColors } from "@/lib/theme";

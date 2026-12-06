@@ -1,9 +1,10 @@
 import { SymbolView } from "expo-symbols";
 import { useEffect } from "react";
-import { AccessibilityInfo, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { useAboveTabBar } from "@/components/tab-bar";
+import { Text } from "@/components/text";
 import { useTabBarMotion } from "@/components/toast";
 import { useSchedule } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";

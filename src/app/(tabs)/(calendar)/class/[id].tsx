@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import { Text } from "@/components/text";
 import { TypeNames } from "@/components/type-names";
 import { useAction, useGoBack } from "@/lib/action";
 import { useClock } from "@/lib/clock";

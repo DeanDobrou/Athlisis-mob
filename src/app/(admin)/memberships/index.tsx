@@ -1,6 +1,6 @@
 import { Stack, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Animated, { FadeOut } from "react-native-reanimated";
 
 import { showActionSheet } from "@/components/action-sheet";
@@ -12,6 +12,7 @@ import { Pill } from "@/components/pill";
 import { Divider } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabList } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { showToast } from "@/components/toast";
 import { refreshAdminScreen, useAdminData, useOnView } from "@/lib/admin";

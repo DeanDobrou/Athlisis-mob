@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AnimatedText } from "@/components/text";
 import { spacing, useColors } from "@/lib/theme";
 
 /** The floating tab bar's size, and its gap above the bottom safe area. */
@@ -125,14 +126,14 @@ export function TabButton({
         <SymbolView name={isFocused ? focusedIcon : icon} size={22} tintColor={ink} />
         {dot && <View style={[styles.dot, { backgroundColor: colors.destructive }]} />}
       </View>
-      <Animated.Text
+      <AnimatedText
         style={[
           styles.label,
           { color: ink, transitionProperty: "color", transitionDuration: DURATION },
         ]}
       >
         {label}
-      </Animated.Text>
+      </AnimatedText>
     </Pressable>
   );
 }

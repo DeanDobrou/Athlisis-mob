@@ -1,5 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, StyleSheet, Text } from "react-native";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  AppState,
+  Pressable,
+  StyleSheet,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
@@ -16,6 +22,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { useAboveTabBar } from "@/components/tab-bar";
+import { Text } from "@/components/text";
 import { EASE_OUT_FN } from "@/lib/motion";
 import { onSignOut } from "@/lib/session";
 import { radius, spacing, typography, useColors } from "@/lib/theme";

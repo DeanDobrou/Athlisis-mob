@@ -1,8 +1,9 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Divider } from "@/components/rows";
+import { Text } from "@/components/text";
 import type { Plan } from "@/lib/contract";
 import { BILLING_INTERVALS, priceText } from "@/lib/memberships";
 import { spacing, typography, useColors } from "@/lib/theme";

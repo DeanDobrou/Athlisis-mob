@@ -1,7 +1,7 @@
 import { Stack, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
@@ -19,6 +19,7 @@ import { FormMessage } from "@/components/form-screen";
 import { HeaderButton } from "@/components/header-button";
 import { LoadingView } from "@/components/loading-view";
 import { TabScroll } from "@/components/tab-scroll";
+import { AnimatedText, Text, useFontScale } from "@/components/text";
 import { showToast } from "@/components/toast";
 import { useAction } from "@/lib/action";
 import { prefetch, seed, useAdminData } from "@/lib/admin";
@@ -40,6 +41,8 @@ import { spacing, typography, useColors } from "@/lib/theme";
 import { classPhase, type ClassPhase } from "@/lib/training";
 
 const DAY_GAP = 6;
+/** A day's tile at the phone's usual font size; taller as its text grows. */
+const TILE_HEIGHT = 64;
 const weekPath = (week: string) => `/api/admin/week?start=${week}` as const;
 
 /** The training day `by` days on from `day`, skipping the weekend. */
@@ -235,6 +238,7 @@ function DayStrip({
 }) {
   const colors = useColors();
   const reduceMotion = useReducedMotion();
+  const tileHeight = TILE_HEIGHT * useFontScale();
   const [width, setWidth] = useState(0);
   const cell = (width - DAY_GAP * 4) / 5;
   const selected = WEEKDAYS.findIndex((_, i) => addDays(week, i) === day);
@@ -285,19 +289,20 @@ function DayStrip({
               onPress={() => onPick(date)}
               style={({ pressed }) => [
                 styles.tile,
+                { minHeight: tileHeight },
                 pressed && (on ? styles.pressedOn : { backgroundColor: colors.accent }),
               ]}
             >
               {date === now && <View style={[styles.today, { backgroundColor: ink }]} />}
-              <Animated.Text style={[typography.footnote, styles.semibold, { color: ink }, transition]}>
+              <AnimatedText style={[typography.footnote, styles.semibold, { color: ink }, transition]}>
                 {short}
-              </Animated.Text>
-              <Animated.Text style={[styles.date, { color: ink }, transition]}>
+              </AnimatedText>
+              <AnimatedText style={[styles.date, { color: ink }, transition]}>
                 {Number(date.slice(8))}
-              </Animated.Text>
-              <Animated.Text style={[styles.meta, { color: on ? ink : colors.textMuted }, transition]}>
+              </AnimatedText>
+              <AnimatedText style={[styles.meta, { color: on ? ink : colors.textMuted }, transition]}>
                 {!byDay ? " " : count === 0 ? "—" : `${count} μαθ.`}
-              </Animated.Text>
+              </AnimatedText>
             </Pressable>
           );
         })}
@@ -413,16 +418,16 @@ const styles = StyleSheet.create({
   stripPlace: { marginTop: -spacing.sm },
   strip: { flexDirection: "row", gap: DAY_GAP },
   passThrough: { pointerEvents: "none" },
+  // The tiles under the thumb, and the thumb itself, take the height of the labelled ones.
   tile: {
     flex: 1,
-    height: 64,
     alignItems: "center",
     justifyContent: "center",
     gap: 1,
     borderRadius: 14,
     borderCurve: "continuous",
   },
-  thumb: { position: "absolute", top: 0, left: 0, height: 64, borderRadius: 14, borderCurve: "continuous" },
+  thumb: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 14, borderCurve: "continuous" },
   pressedOn: { opacity: 0.85 },
   today: { position: "absolute", top: 6, width: 4, height: 4, borderRadius: 2 },
   date: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },

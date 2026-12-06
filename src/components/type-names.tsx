@@ -1,11 +1,6 @@
-import {
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type TextStyle,
-} from "react-native";
+import { StyleSheet, View, type StyleProp, type TextStyle } from "react-native";
 
+import { Text } from "@/components/text";
 import type { ClassType } from "@/lib/contract";
 import { spacing } from "@/lib/theme";
 

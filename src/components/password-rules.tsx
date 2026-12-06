@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { passwordRules } from "@/lib/password";
 import { spacing, typography, useColors } from "@/lib/theme";
 

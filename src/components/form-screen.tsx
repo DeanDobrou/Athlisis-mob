@@ -2,12 +2,13 @@ import { router, Stack, useNavigation } from "expo-router";
 // SDK 57 ships this hook here; from SDK 58 it is also exported by "expo-router".
 import { usePreventRemove } from "expo-router/react-navigation";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { showActionSheet } from "@/components/action-sheet";
 import { HeaderButton } from "@/components/header-button";
 import { useTabBarSpace } from "@/components/tab-bar";
+import { Text } from "@/components/text";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /**

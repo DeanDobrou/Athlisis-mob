@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { DateField } from "@/components/date-field";
@@ -11,6 +11,7 @@ import { PlanPicker } from "@/components/plan-picker";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { Segmented } from "@/components/segmented";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { TextLink } from "@/components/text-link";
 import { showToast } from "@/components/toast";

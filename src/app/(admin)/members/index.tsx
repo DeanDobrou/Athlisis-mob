@@ -1,6 +1,6 @@
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { Badge } from "@/components/badge";
@@ -10,6 +10,7 @@ import { LoadingView } from "@/components/loading-view";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { seed, useAdminData } from "@/lib/admin";
 import type { AdminMembers, ListedMember } from "@/lib/contract";

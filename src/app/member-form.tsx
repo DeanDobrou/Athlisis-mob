@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { DateField } from "@/components/date-field";
 import { FormHeader, FormMessage, ROOM_FOR_RULES, SettingsForm } from "@/components/form-screen";
@@ -9,6 +9,7 @@ import { PasswordRules } from "@/components/password-rules";
 import { SwitchRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { Segmented } from "@/components/segmented";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { showToast } from "@/components/toast";
 import { useAction, useGoBack } from "@/lib/action";
