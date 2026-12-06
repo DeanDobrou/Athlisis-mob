@@ -1,6 +1,6 @@
 import type { TabTriggerSlotProps } from "expo-router/ui";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,15 +23,19 @@ export function useAboveTabBar(): number {
   return insets.bottom + TAB_BAR_GAP + TAB_BAR_HEIGHT;
 }
 
+/** Room for what floats on the tab bar a while, such as the connection notice, set by the tabs' layout. */
+export const OverTabBar = createContext(0);
+
 /**
  * Bottom padding for a tab's scrolling content, so its end scrolls clear of
- * the floating tab bar. On iOS, scroll views with automatic insets already
- * clear the home indicator; Android's leave that to us.
+ * the floating tab bar and of anything floating on it. On iOS, scroll views
+ * with automatic insets already clear the home indicator; Android's leave that to us.
  */
 export function useTabBarSpace(): number {
   const insets = useSafeAreaInsets();
+  const over = useContext(OverTabBar);
   const safeArea = process.env.EXPO_OS === "ios" ? 0 : insets.bottom;
-  return safeArea + TAB_BAR_GAP + TAB_BAR_HEIGHT + spacing.md;
+  return safeArea + TAB_BAR_GAP + TAB_BAR_HEIGHT + spacing.md + over;
 }
 
 /**

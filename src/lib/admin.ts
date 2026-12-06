@@ -3,10 +3,11 @@ import { useCallback, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { api, errorMessage } from "@/lib/api";
+import { onBackOnline } from "@/lib/network";
 
 const onView = new Set<() => Promise<void>>();
 
-/** Refetches every admin screen on view; settles once they all have. */
+/** Refetches every admin screen on view, as the app comes back or the network does; settles once they all have. */
 export async function refreshAdminScreen(): Promise<void> {
   await Promise.all([...onView].map((refresh) => refresh()));
 }
@@ -14,6 +15,7 @@ export async function refreshAdminScreen(): Promise<void> {
 AppState.addEventListener("change", (next) => {
   if (next === "active") void refreshAdminScreen();
 });
+onBackOnline(() => void refreshAdminScreen());
 
 /**
  * Runs `refresh` whenever the screen gains focus, and while it is on view also

@@ -12,6 +12,8 @@ type Call = {
   path: string;
   token: string | null;
   reply: (status: number, body?: unknown) => void;
+  /** Fails it as a dropped connection does, with no reply at all. */
+  fail: () => void;
 };
 const waiting: Call[] = [];
 
@@ -24,10 +26,19 @@ globalThis.fetch = ((url: string, init: RequestInit = {}) =>
       token: auth?.replace("Bearer ", "") ?? null,
       reply: (status, body = {}) =>
         resolve(new Response(status === 304 ? null : JSON.stringify(body), { status })),
+      fail: () => reject(new TypeError("Network request failed")),
     });
   })) as typeof fetch;
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Reports the phone's network as expo-network would, to what listens through the stub. */
+function network(online: boolean) {
+  const { networkListeners = [] } = globalThis as {
+    networkListeners?: ((state: { isConnected: boolean; isInternetReachable: boolean }) => void)[];
+  };
+  networkListeners.forEach((listener) => listener({ isConnected: online, isInternetReachable: online }));
+}
 
 /** The request waiting on `path`, once it has been sent. */
 async function take(path: string): Promise<Call> {
@@ -211,6 +222,30 @@ const scenarios: [string, () => Promise<string | null>][] = [
       (await take("/api/admin/memberships/7")).reply(409, { error: "Έχει ήδη ξεκινήσει." });
       const { field } = (await general) as ApiError;
       return field === null ? null : `a refusal without a field went under ${field}`;
+    },
+  ],
+  [
+    "no connection stays said through a retry, and the network coming back clears it",
+    async () => {
+      await fresh("anna");
+      await loadClasses([klass("x")]);
+      const failing = refreshSchedule();
+      (await take("/api/sync")).fail();
+      await failing;
+      if (useSchedule().error !== "Δεν υπάρχει σύνδεση.") return `said "${useSchedule().error}"`;
+      network(false);
+      network(true);
+      const retry = await take("/api/sync").catch(() => null);
+      if (!retry) return "the network coming back sent no refresh";
+      if (!useSchedule().error) return "the notice went away while the retry ran";
+      retry.reply(304);
+      for (let i = 0; i < 5; i++) await tick();
+      if (useSchedule().refreshing) return "the refresh never settled";
+      if (useSchedule().error) return "still says there is no connection";
+      // Android reports the network again and again with nothing new: that is no return.
+      network(true);
+      await tick();
+      return waiting.length === 0 ? null : "a report of the same network refreshed again";
     },
   ],
 ];
