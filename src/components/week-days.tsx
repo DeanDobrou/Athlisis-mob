@@ -42,6 +42,11 @@ import {
 /** Inside the calendar card, as the month grid's padding. */
 const PAD = 10;
 /**
+ * A page narrower than this, about a 320dp screen (a folded phone's cover screen), is too tight
+ * for the full words: the week's title shortens its month and a class shows its places as a number.
+ */
+export const NARROW_PAGE = 290;
+/**
  * One curve and length for every move here: the push between days, the card's height and the rows
  * the fold shifts. Sharing them keeps the card in step with what it holds.
  */
@@ -54,6 +59,7 @@ const SHIFT = LinearTransition.duration(250).easing(EASING);
 const REVEAL = FadeIn.duration(250).easing(EASING);
 const CONCEAL = FadeOut.duration(150);
 const CHECK = { ios: "checkmark", android: "check", web: "check" } as const;
+const CROSS = { ios: "xmark", android: "close", web: "close" } as const;
 /** A changed status settles in from slightly smaller, never from nothing. */
 const SETTLE = new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.9 }] },
@@ -216,6 +222,20 @@ export function WeekDays({
     setPush({ from, to: days[index], dir, at: index });
   });
   useLayoutEffect(() => onSelected(), [index, today]);
+
+  // A new width (a resized window, split screen) leaves the list at the old one's offset, between
+  // two days: it goes back onto the day it was on. A push puts it there itself when it ends.
+  const onResized = useEffectEvent(() => {
+    if (pushing.current) return;
+    jump(shown.current);
+    list.current?.scrollToOffset({ offset: shown.current * width, animated: false });
+  });
+  const lastWidth = useRef(width);
+  useLayoutEffect(() => {
+    if (lastWidth.current === width) return;
+    lastWidth.current = width;
+    onResized();
+  }, [width]);
 
   // An effect event, so a push that ends after the weeks changed reads the new ones.
   const finish = useEffectEvent(() => {
@@ -530,6 +550,7 @@ export const DayPage = memo(function DayPage({
                     look={look}
                     text={text}
                     left={status.left}
+                    narrow={width < NARROW_PAGE}
                     active={item.id === activeId}
                     onOpen={onOpen}
                   />
@@ -548,6 +569,7 @@ function ClassRow({
   look,
   text,
   left,
+  narrow,
   active,
   onOpen,
 }: {
@@ -555,6 +577,8 @@ function ClassRow({
   look: ClassLook;
   text: string;
   left: number;
+  /** Too narrow for the places in words: the chip shows the number, the row still says them. */
+  narrow: boolean;
   active: boolean;
   onOpen: (classId: string) => void;
 }) {
@@ -574,6 +598,7 @@ function ClassRow({
       <Animated.View
         style={[
           styles.row,
+          narrow && styles.rowNarrow,
           {
             backgroundColor:
               look === "booked" ? colors.primary : past ? "transparent" : colors.accent,
@@ -594,7 +619,7 @@ function ClassRow({
           <TypeNames types={item.types} stacked style={[styles.name, { color: ink }]} />
         </View>
         <LayoutAnimationConfig skipEntering>
-          <Capsule key={look} look={look} left={left} text={text} />
+          <Capsule key={look} look={look} left={left} text={text} narrow={narrow} />
         </LayoutAnimationConfig>
       </Animated.View>
     </Pressable>
@@ -603,9 +628,20 @@ function ClassRow({
 
 /**
  * The class's whole state in one chip, so the row says it once. An open class shows `text`, the
- * places as `classLook` words them, coloured by `left`.
+ * places as `classLook` words them, coloured by `left`. `narrow` keeps the chip small for the names
+ * beside it: an open class shows just the number, a cancelled one a cross, as a booked one its check.
  */
-function Capsule({ look, left = 0, text = "" }: { look: ClassLook; left?: number; text?: string }) {
+function Capsule({
+  look,
+  left = 0,
+  text = "",
+  narrow = false,
+}: {
+  look: ClassLook;
+  left?: number;
+  text?: string;
+  narrow?: boolean;
+}) {
   const colors = useColors();
 
   // A finished class says so by fading.
@@ -641,19 +677,25 @@ function Capsule({ look, left = 0, text = "" }: { look: ClassLook; left?: number
           ? [colors.warningSoft, colors.warning]
           : [colors.successSoft, colors.success];
 
+  const cross = narrow && look === "cancelled";
   return (
     <Animated.View
       entering={SETTLE}
       style={[
         styles.capsule,
+        cross && styles.round,
         { backgroundColor: background },
         look === "cancelled" && { borderWidth: 1, borderStyle: "dashed", borderColor: ink },
       ]}
     >
-      {/* The row's spoken words, with a capital to stand alone. */}
-      <Text style={[styles.capsuleText, { color: ink }]}>
-        {text.charAt(0).toUpperCase() + text.slice(1)}
-      </Text>
+      {cross ? (
+        <SymbolView name={CROSS} size={14} tintColor={ink} />
+      ) : (
+        // The row's spoken words, with a capital to stand alone.
+        <Text style={[styles.capsuleText, { color: ink }]}>
+          {narrow && look === "open" ? left : text.charAt(0).toUpperCase() + text.slice(1)}
+        </Text>
+      )}
     </Animated.View>
   );
 }
@@ -692,6 +734,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderCurve: "continuous",
   },
+  // A narrow page gives the names what it can, so a long one like Weightlifting stays whole.
+  rowNarrow: { gap: 6, paddingLeft: 12, paddingRight: 8 },
   time: { width: 52, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
   names: { flex: 1, minWidth: 0 },
   name: { fontSize: 15, fontWeight: "600" },
