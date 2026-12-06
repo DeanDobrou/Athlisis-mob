@@ -91,6 +91,23 @@ export function showWaitingToast(text: string) {
 }
 
 /**
+ * How what floats on the tab bar comes and goes, a toast or the connection notice: up out of
+ * the bar and back down into it. Under reduced motion it fades without moving.
+ */
+export function useTabBarMotion() {
+  const reduceMotion = useReducedMotion();
+  return reduceMotion
+    ? {
+        entering: FadeIn.duration(150).reduceMotion(ReduceMotion.Never),
+        exiting: FadeOut.duration(150).reduceMotion(ReduceMotion.Never),
+      }
+    : {
+        entering: FadeInDown.duration(220).easing(EASE_OUT_FN),
+        exiting: FadeOutDown.duration(150).easing(EASE_OUT_FN),
+      };
+}
+
+/**
  * Where toasts appear: once, over the tabs, after the tab bar. A new toast
  * swaps the words in place; holding one stops its clock, and a flick down
  * sends it away.
@@ -98,7 +115,7 @@ export function showWaitingToast(text: string) {
 export function Toaster() {
   const toast = useSyncExternalStore(subscribe, () => current);
   const colors = useColors();
-  const reduceMotion = useReducedMotion();
+  const { entering, exiting } = useTabBarMotion();
   const bottom = useAboveTabBar() + spacing.md;
   const drag = useSharedValue(0);
   const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.get() }] }));
@@ -128,14 +145,6 @@ export function Toaster() {
     });
 
   if (!toast) return null;
-
-  // Under reduced motion it fades without moving.
-  const entering = reduceMotion
-    ? FadeIn.duration(150).reduceMotion(ReduceMotion.Never)
-    : FadeInDown.duration(220).easing(EASE_OUT_FN);
-  const exiting = reduceMotion
-    ? FadeOut.duration(150).reduceMotion(ReduceMotion.Never)
-    : FadeOutDown.duration(150).easing(EASE_OUT_FN);
 
   return (
     <Animated.View entering={entering} exiting={exiting} style={[styles.place, { bottom }]}>
