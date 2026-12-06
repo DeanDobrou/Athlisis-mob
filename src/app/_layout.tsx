@@ -7,6 +7,7 @@ import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { ActionSheetHost } from "@/components/action-sheet";
 import { loadSchedule, refreshSchedule, useRole } from "@/lib/schedule";
 import { loadSession, useSession } from "@/lib/session";
 import { groupedScreenOptions, modalOptions, useColors, useNavigationTheme } from "@/lib/theme";
@@ -111,6 +112,7 @@ export default function RootLayout() {
               <Stack.Screen name="set-password" />
             </Stack.Protected>
           </Stack>
+          <ActionSheetHost />
           <StatusBar style="auto" />
         </ThemeProvider>
       </KeyboardProvider>

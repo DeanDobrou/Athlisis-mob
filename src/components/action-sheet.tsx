@@ -49,8 +49,8 @@ export function showActionSheet(sheet: Sheet) {
 }
 
 /**
- * Where Android draws action sheets, over a dimmed screen: once, next to the
- * Toaster. It slides up on the sheet curve, and on closing the last sheet stays
+ * Where Android draws action sheets, over a dimmed screen: once, in the root
+ * layout, so the admin and member apps share it. It slides up on the sheet curve, and on closing the last sheet stays
  * drawn while the Modal fades, so it never blinks away.
  */
 export function ActionSheetHost() {
