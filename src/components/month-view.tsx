@@ -174,7 +174,6 @@ function Day({
 export function DayClasses({
   day,
   classes,
-  today,
   now,
   width,
   activeId,
@@ -182,7 +181,6 @@ export function DayClasses({
 }: {
   day: string;
   classes: MemberClass[];
-  today: string;
   now: Date;
   width: number;
   /** The class whose sheet is open, kept marked behind it. */
@@ -217,7 +215,6 @@ export function DayClasses({
           <DayPage
             day={day}
             classes={classes}
-            today={today}
             now={now}
             width={width}
             activeId={activeId}

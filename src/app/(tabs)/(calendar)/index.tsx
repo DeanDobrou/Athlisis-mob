@@ -337,7 +337,6 @@ export default function CalendarScreen() {
           <DayClasses
             day={focused}
             classes={byDay.get(focused) ?? NO_CLASSES}
-            today={day}
             now={now}
             width={pageWidth}
             activeId={activeId}

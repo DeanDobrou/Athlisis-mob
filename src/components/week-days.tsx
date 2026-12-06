@@ -302,7 +302,6 @@ export function WeekDays({
       onListed={inList ? listed : undefined}
       day={day}
       classes={byDay.get(day)}
-      today={today}
       now={now}
       width={width}
       activeId={activeId}
@@ -444,11 +443,10 @@ const StripDay = memo(function StripDay({
   );
 });
 
-/** One day: its heading, then its classes, with the finished ones folded away. */
+/** One day's classes, with the finished ones folded away. */
 export const DayPage = memo(function DayPage({
   day,
   classes = [],
-  today,
   now,
   width,
   activeId,
@@ -460,7 +458,6 @@ export const DayPage = memo(function DayPage({
 }: {
   day: string;
   classes?: MemberClass[];
-  today: string;
   now: Date;
   width: number;
   activeId: string | null;
@@ -499,10 +496,6 @@ export const DayPage = memo(function DayPage({
       style={[styles.page, { width }]}
       onLayout={(e) => onHeight(day, e.nativeEvent.layout.height)}
     >
-      <Text style={[styles.heading, { color: colors.text }]}>
-        {day === today ? "Σήμερα · " : ""}
-        {weekdayName(day)} {dayMonth(day)}
-      </Text>
       {rows.length === 0 ? (
         <Text style={[typography.body, styles.empty, { color: colors.textMuted }]}>
           Δεν υπάρχουν μαθήματα αυτή τη μέρα.
@@ -717,7 +710,6 @@ const styles = StyleSheet.create({
   pages: { alignItems: "flex-start" },
   layer: { position: "absolute", top: 0, left: 0 },
   page: { paddingHorizontal: PAD, paddingBottom: PAD },
-  heading: { fontSize: 15, fontWeight: "600", paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10 },
   empty: { paddingHorizontal: 6, paddingTop: 6, paddingBottom: 12 },
   rows: { gap: 6 },
   fold: {
