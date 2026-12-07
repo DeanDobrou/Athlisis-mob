@@ -138,7 +138,7 @@ export async function refreshSchedule(): Promise<void> {
       // phone) must not keep the new reply off the screen.
       try {
         cache?.create({ overwrite: true });
-        cache?.write(JSON.stringify({ etag, ...shown(fresh.data) }));
+        cache?.writeSync(JSON.stringify({ etag, ...shown(fresh.data) }));
       } catch {}
     }
     set({ refreshing: false, checked: true, error: null });

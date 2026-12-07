@@ -2,7 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
   FadeInLeft,
@@ -89,17 +89,17 @@ export default function ScheduleScreen() {
   }
 
   // A sideways swipe over the classes moves a day; up and down still scroll.
-  const swipe = Gesture.Pan()
-    .runOnJS(true)
-    .activeOffsetX([-20, 20])
-    .failOffsetY([-15, 15])
-    .onEnd((e) => {
+  const swipe = usePanGesture({
+    runOnJS: true,
+    activeOffsetX: [-20, 20],
+    failOffsetY: [-15, 15],
+    onDeactivate: (e) => {
       if (Math.abs(e.translationX) > 50 || Math.abs(e.velocityX) > 500) {
         pick(stepDay(day, e.translationX < 0 ? 1 : -1));
       }
-    });
+    },
+  });
 
-  // The server copies into any week; a past one would gain classes nobody can attend.
   const canCopy = week >= weekStart(now);
   const classes = data?.classes;
   const byDay = new Map<string, WeekClass[]>();

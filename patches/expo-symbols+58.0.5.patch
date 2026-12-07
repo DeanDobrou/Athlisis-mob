@@ -1,0 +1,15 @@
+diff --git a/node_modules/expo-symbols/build/SymbolView.js b/node_modules/expo-symbols/build/SymbolView.js
+index b0d4a93..73b53ee 100644
+--- a/node_modules/expo-symbols/build/SymbolView.js
++++ b/node_modules/expo-symbols/build/SymbolView.js
+@@ -44,8 +44,10 @@ export function SymbolView({ name: nameProp, fallback, type, scale, weight, colo
+         collapsable: false,
+         ...viewProps,
+         style: style,
++        // The glyph stays the size of its box: grown with the phone's font size, it was cut off.
+         children: /*#__PURE__*/ _jsx(Text, {
+             "aria-hidden": true,
++            allowFontScaling: false,
+             style: {
+                 fontFamily: font.name,
+                 color: tintColor ?? DEFAULT_SYMBOL_COLOR,

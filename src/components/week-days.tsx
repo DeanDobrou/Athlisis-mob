@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 import Animated, {
   cubicBezier,
   Easing,
@@ -485,7 +485,7 @@ export const DayPage = memo(function DayPage({
   const label = count === 1 ? "1 μάθημα ολοκληρώθηκε" : `${count} μαθήματα ολοκληρώθηκαν`;
   // Read straight after each render, so the card resizes in the frame the rows start to move,
   // not a frame or two later when onLayout reports.
-  const pageRef = useRef<View>(null);
+  const pageRef = useRef<ViewInstance>(null);
   useLayoutEffect(() => {
     pageRef.current?.measure((_x, _y, _width, height) => onHeight(day, height));
   });

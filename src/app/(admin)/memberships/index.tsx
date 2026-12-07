@@ -244,13 +244,13 @@ export default function MembershipsScreen() {
         )
       }
       ListFooterComponent={
-        filter !== "all" || !all.rows ? null : all.loadingMore ? (
+        filter !== "all" || !all.rows ? undefined : all.loadingMore ? (
           <ActivityIndicator style={styles.more} />
         ) : all.error ? (
           <View style={styles.more}>
             <LoadingView error={all.error} onRetry={() => void all.retry()} />
           </View>
-        ) : null
+        ) : undefined
       }
       onEndReached={() => {
         if (filter === "all") all.loadMore();

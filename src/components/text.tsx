@@ -1,5 +1,10 @@
 import type { ComponentPropsWithRef } from "react";
-import { Text as NativeText, TextInput as NativeTextInput, useWindowDimensions } from "react-native";
+import {
+  Text as NativeText,
+  TextInput as NativeTextInput,
+  useWindowDimensions,
+  type TextInputInstance,
+} from "react-native";
 import Animated from "react-native-reanimated";
 
 /**
@@ -20,7 +25,7 @@ export function TextInput(props: ComponentPropsWithRef<typeof NativeTextInput>) 
 
 /** What a ref to a TextInput holds; named like the component, as React Native's own is. */
 // eslint-disable-next-line @typescript-eslint/no-redeclare -- a type beside the value of the same name
-export type TextInput = NativeTextInput;
+export type TextInput = TextInputInstance;
 
 /** Reanimated's Animated.Text, growing with the phone's font size up to MAX_FONT_SCALE. */
 export function AnimatedText(props: ComponentPropsWithRef<typeof Animated.Text>) {

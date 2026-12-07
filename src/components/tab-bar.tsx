@@ -1,7 +1,13 @@
 import type { TabTriggerSlotProps } from "expo-router/ui";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { createContext, useContext, type ReactNode } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { createContext, useContext, type ReactNode, type Ref } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type PressableInstance,
+} from "react-native";
 import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -104,7 +110,9 @@ export function TabButton({
   dot,
   isFocused,
   ...props
-}: TabTriggerSlotProps & {
+}: Omit<TabTriggerSlotProps, "ref"> & {
+  // expo-router types this ref as one to the View component, which React Native's types no longer allow.
+  ref?: Ref<PressableInstance>;
   icon: SymbolViewProps["name"];
   focusedIcon?: SymbolViewProps["name"];
   label: string;

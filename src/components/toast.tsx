@@ -6,7 +6,7 @@ import {
   Pressable,
   StyleSheet,
 } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -132,24 +132,25 @@ export function Toaster() {
     drag.set(0);
   }, [toast?.id, drag]);
 
-  const pan = Gesture.Pan()
-    .activeOffsetY([-10, 10])
-    .onBegin(() => scheduleOnRN(pause))
-    .onUpdate((e) => {
+  const pan = usePanGesture({
+    activeOffsetY: [-10, 10],
+    onBegin: () => scheduleOnRN(pause),
+    onUpdate: (e) => {
       // Down follows the finger; up meets friction.
       drag.set(e.translationY > 0 ? e.translationY : e.translationY * 0.2);
-    })
-    .onEnd((e) => {
+    },
+    onDeactivate: (e) => {
       if (e.translationY > 40 || e.velocityY > 500) {
         drag.set(withTiming(160, { duration: 150 }, () => scheduleOnRN(hide)));
       } else {
         drag.set(withSpring(0, { duration: 300, dampingRatio: 1 }));
         scheduleOnRN(resume);
       }
-    })
-    .onFinalize((_, success) => {
-      if (!success) scheduleOnRN(resume);
-    });
+    },
+    onFinalize: (e) => {
+      if (e.canceled) scheduleOnRN(resume);
+    },
+  });
 
   if (!toast) return null;
 
