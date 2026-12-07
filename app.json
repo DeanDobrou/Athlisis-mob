@@ -43,6 +43,14 @@
             "ios": ["el"]
           }
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 29
+          }
+        }
       ]
     ],
     "experiments": {
