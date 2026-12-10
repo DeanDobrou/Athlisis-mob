@@ -40,28 +40,18 @@ import {
   type ClassLook,
 } from "@/lib/training";
 
-/** Inside the calendar card, as the month grid's padding. */
 const PAD = 10;
-/**
- * A page narrower than this, about a 320dp screen (a folded phone's cover screen), is too tight
- * for the full words: the week's title shortens its month and a class shows its places as a number.
- */
 const NARROW_PAGE = 290;
 
-/** Whether a page this wide is narrow: with the phone's text larger, sooner, as its words take more room. */
 export function useNarrow(width: number): boolean {
   return width / useFontScale() < NARROW_PAGE;
 }
 
-/** The date's circle in the week's strip, at the phone's usual font size. */
+export const OUTLINE = 4;
+
 const DATE_SIZE = 30;
-/**
- * One curve and length for every move here: the push between days, the card's height and the rows
- * the fold shifts. Sharing them keeps the card in step with what it holds.
- */
 const EASE = [0.32, 0.72, 0, 1] as const;
 export const EASING = Easing.bezier(...EASE);
-/** A tap on a day or an arrow lands in one push this long, rather than scrolling past every day between. */
 const PUSH = { duration: 250, easing: EASING };
 export const RESIZE = cubicBezier(...EASE);
 const SHIFT = LinearTransition.duration(250).easing(EASING);
@@ -69,13 +59,11 @@ const REVEAL = FadeIn.duration(250).easing(EASING);
 const CONCEAL = FadeOut.duration(150);
 const CHECK = { ios: "checkmark", android: "check", web: "check" } as const;
 const CROSS = { ios: "xmark", android: "close", web: "close" } as const;
-/** A changed status settles in from slightly smaller, never from nothing. */
 const SETTLE = new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.9 }] },
   100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT_FN },
 }).duration(260);
 
-/** Days in a training week, Monday to Friday. */
 const WEEK = WEEKDAYS.length;
 
 function weekOf(index: number) {
@@ -83,11 +71,6 @@ function weekOf(index: number) {
   return Math.floor(index / WEEK);
 }
 
-/**
- * The week as a strip of five days over one day's classes. Swiping moves a
- * day at a time with the strip following the finger; a tap on a day, or the
- * parent moving `selected` (the week arrows, today), lands in one push.
- */
 export function WeekDays({
   days,
   selected,
@@ -99,16 +82,13 @@ export function WeekDays({
   activeId,
   onOpen,
 }: {
-  /** Monday to Friday of every week that can be shown, in order. */
   days: string[];
   selected: string;
   onSelect: (day: string) => void;
   byDay: Map<string, MemberClass[]>;
   today: string;
   now: Date;
-  /** In whole pixels: the list pages by it. */
   width: number;
-  /** The class whose sheet is open, kept marked behind it. */
   activeId: string | null;
   onOpen: (classId: string) => void;
 }) {
@@ -120,11 +100,8 @@ export function WeekDays({
   const stripWidth = width - PAD * 2;
   const cell = stripWidth / WEEK;
   const weeks = days.length / WEEK;
-  // A new width (a resized window, split screen, a foldable opened) remounts it too: scrolling the
-  // old list instead lands short on the last days, as Android stops it at the old width's end.
   const listKey = `${days[0]}:${days.length}:${width}`;
 
-  // The day the pages are on, ahead of `selected` while a swipe reports back.
   const shown = useRef(index);
   const dayPos = useSharedValue(index);
   const weekPos = useSharedValue(weekOf(index));
@@ -133,26 +110,20 @@ export function WeekDays({
   const [push, setPush] = useState<{ from: string; to: string; dir: number; at: number } | null>(
     null,
   );
-  // The day on screen, which lags `shown` until a push gets going, and whether one is moving.
   const visible = useRef(days[index]);
   const moving = useRef(false);
-  // From a tap to the end of its push the list is out of sight, and what is left of a swipe's
-  // momentum must not pick a day or move the strip. Kept twice, one for each thread.
   const pushing = useRef(false);
   const held = useSharedValue(false);
-  // The day the card is sized for: it changes as the push starts, never before.
   const [cardDay, setCardDay] = useState(days[index]);
   const [heights, setHeights] = useState<Record<string, number>>({});
   const measure = useCallback((day: string, height: number) => {
     setHeights((all) => (all[day] === height ? all : { ...all, [day]: height }));
   }, []);
-  // Held here, not in each page, so the push's copies of a day fold and measure as the list's does.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const toggle = useCallback((day: string) => {
     setExpanded((all) => ({ ...all, [day]: !all[day] }));
   }, []);
   const lastToday = useRef(today);
-  // The days the list has drawn, and the one the push waits for before it lifts.
   const drawn = useRef(new Set<string>());
   const waitingFor = useRef<string | null>(null);
   const listed = useCallback((day: string, mounted: boolean) => {
@@ -163,7 +134,6 @@ export function WeekDays({
       setPush(null);
     }
   }, []);
-  // A day not measured yet keeps the card at its last height, rather than snapping to the list's.
   const target = heights[cardDay];
   const [lastHeight, setLastHeight] = useState(target);
   if (target !== undefined && target !== lastHeight) setLastHeight(target);
@@ -180,15 +150,12 @@ export function WeekDays({
     const pos = Math.min(Math.max(e.contentOffset.x / width, 0), last);
     const week = weekOf(pos);
     dayPos.set(pos);
-    // Between Friday and Monday the strip slides on to the next week with the finger.
     weekPos.set(week + Math.max(0, pos - week * WEEK - (WEEK - 1)));
-    // Resting on a page picks its day; the web never reports the end of momentum.
     if (Math.abs(e.contentOffset.x - Math.round(pos) * width) < 0.5) {
       scheduleOnRN(settle, e.contentOffset.x);
     }
   });
 
-  /** Puts the selection, the day on screen and the strip on day `i` at once, without a push. */
   function jump(i: number) {
     shown.current = i;
     visible.current = days[i];
@@ -196,17 +163,13 @@ export function WeekDays({
     weekPos.set(weekOf(i));
   }
 
-  // A new set of weeks remounts the list on the selected day. A layout effect, to run before the next.
   const onListReplaced = useEffectEvent(() => jump(index));
   useLayoutEffect(() => onListReplaced(), [listKey]);
 
-  // A layout effect, so the push's copies are drawn in the same frame as the new selection.
   const onSelected = useEffectEvent(() => {
-    // A new day (midnight, or the app back on a new one) moves the selection untouched: no push.
     const rolledOver = lastToday.current !== today;
     lastToday.current = today;
     if (index === shown.current) {
-      // A swipe has already brought the list here: the card follows it.
       if (!moving.current) {
         visible.current = days[index];
         setCardDay(days[index]);
@@ -223,43 +186,31 @@ export function WeekDays({
     waitingFor.current = null;
     pushing.current = true;
     held.set(true);
-    // Between pushes the list is what shows, and a swipe may have left it on a day not yet selected.
     const from = (!moving.current && days[Math.round(dayPos.get())]) || visible.current;
     const dir = index > days.indexOf(from) ? 1 : -1;
-    // Placed before the copies mount, so their first frame isn't where the last push left them.
-    // A second tap mid-push carries on from where the arriving day is now.
     fromX.set(moving.current ? toX.get() : 0);
     toX.set(dir * width);
     setPush({ from, to: days[index], dir, at: index });
   });
   useLayoutEffect(() => onSelected(), [index, today]);
 
-  // An effect event, so a push that ends after the weeks changed reads the new ones.
   const finish = useEffectEvent(() => {
     moving.current = false;
     pushing.current = false;
     held.set(false);
-    // Where the push was sent may be a stale place by now: the strip ends on the day itself.
     jump(shown.current);
     const day = days[shown.current];
     list.current?.scrollToOffset({ offset: shown.current * width, animated: false });
-    // The list draws a far day only after scrolling to it: until then the push's copy stays on top.
     if (drawn.current.has(day)) setPush(null);
     else waitingFor.current = day;
   });
 
-  // Between pushes the copies wait where the next one starts: the old day in view, the new one off to
-  // the side. On a phone they mount with the values already on the UI thread, before any set in the
-  // same frame lands, so these must be right beforehand; the side is corrected while it's unseen.
   useLayoutEffect(() => {
     if (push) return;
     fromX.set(0);
     toX.set(width);
   }, [push, width, fromX, toX]);
 
-  // The old day leaves as the new one arrives, over a list that catches up at the end. It starts a
-  // frame later, once the copies are on screen: drawing them can take a moment on a phone, and
-  // the strip, the days and the card's height must not set off before there is anything to see.
   const startPush = useEffectEvent((started: NonNullable<typeof push>) => {
     moving.current = true;
     visible.current = started.to;
@@ -286,16 +237,12 @@ export function WeekDays({
   const leaving = useAnimatedStyle(() => ({ transform: [{ translateX: fromX.get() }] }));
   const arriving = useAnimatedStyle(() => ({ transform: [{ translateX: toX.get() }] }));
 
-  // The strip draws only the weeks it can show: the selected one, its neighbours for a swipe over
-  // a weekend, and those around the day on screen and the day a push leaves, so a far jump keeps
-  // the week it starts from. Only the selected week is read out.
   const onWeek = weekOf(index);
   const near = [index, days.indexOf(cardDay), push ? days.indexOf(push.from) : index].map(weekOf);
   const stripWeeks = [...new Set(near.flatMap((w) => [w - 1, w, w + 1]))]
     .filter((w) => w >= 0 && w < weeks)
     .sort((a, b) => a - b);
 
-  // Keyed, so a push retargeted on the way draws its new day whole instead of fading rows over.
   const page = (day: string, inList = false) => (
     <DayPage
       key={day}
@@ -326,7 +273,6 @@ export function WeekDays({
               importantForAccessibility={w === onWeek ? "auto" : "no-hide-descendants"}
               style={{
                 flexDirection: "row",
-                // Each week sits at its own place on the track, whichever others are drawn.
                 marginLeft: (w - (stripWeeks[n - 1] ?? -1) - 1) * stripWidth,
               }}
             >
@@ -407,13 +353,11 @@ const StripDay = memo(function StripDay({
   selected: boolean;
   isToday: boolean;
   past: boolean;
-  /** The member holds a place that day: a dot under the number, as in the month grid. */
   booked: boolean;
   width: number;
   onSelect: (day: string) => void;
 }) {
   const colors = useColors();
-  // The circle grows with its number, so the booked dot stays clear of it.
   const scale = useFontScale();
   const ink = isToday ? colors.onPrimary : past ? colors.textMuted : colors.text;
   return (
@@ -465,7 +409,6 @@ export const DayPage = memo(function DayPage({
   onHeight: (day: string, height: number) => void;
   showDone: boolean;
   onToggle: (day: string) => void;
-  /** Given to the list's pages only, which report when they are drawn and dropped. */
   onListed?: (day: string, mounted: boolean) => void;
 }) {
   const colors = useColors();
@@ -483,8 +426,6 @@ export const DayPage = memo(function DayPage({
     });
   const { hidden, count, booked: wasBooked } = dayFold(rows.map((r) => r.status));
   const label = count === 1 ? "1 μάθημα ολοκληρώθηκε" : `${count} μαθήματα ολοκληρώθηκαν`;
-  // Read straight after each render, so the card resizes in the frame the rows start to move,
-  // not a frame or two later when onLayout reports.
   const pageRef = useRef<ViewInstance>(null);
   useLayoutEffect(() => {
     pageRef.current?.measure((_x, _y, _width, height) => onHeight(day, height));
@@ -501,7 +442,6 @@ export const DayPage = memo(function DayPage({
           Δεν υπάρχουν μαθήματα αυτή τη μέρα.
         </Text>
       ) : (
-        // Rows animate only when the fold opens or closes, not as a page is drawn or dropped.
         <LayoutAnimationConfig skipEntering skipExiting>
           <View style={styles.rows}>
             {hidden > 0 && (
@@ -539,8 +479,6 @@ export const DayPage = memo(function DayPage({
                 <Animated.View
                   key={item.id}
                   entering={REVEAL}
-                  // A push's copy fades nothing out: skipExiting doesn't hold as the copy is dropped,
-                  // and on Android a row fading over the list's own dims it for a moment.
                   exiting={onListed ? CONCEAL : undefined}
                   layout={SHIFT}
                 >
@@ -576,7 +514,6 @@ function ClassRow({
   look: ClassLook;
   text: string;
   left: number;
-  /** Too narrow for the places in words: the chip shows the number, the row still says them. */
   narrow: boolean;
   active: boolean;
   onOpen: (classId: string) => void;
@@ -601,15 +538,14 @@ function ClassRow({
           {
             backgroundColor:
               look === "booked" ? colors.primary : past ? "transparent" : colors.accent,
-            // A booking changes the row's colour in place rather than swapping it.
             transitionProperty: "backgroundColor",
             transitionDuration: reduceMotion ? 0 : 320,
           },
           active && {
-            outlineWidth: 2,
+            outlineWidth: OUTLINE / 2,
             outlineStyle: "solid",
             outlineColor: colors.text,
-            outlineOffset: 2,
+            outlineOffset: OUTLINE / 2,
           },
         ]}
       >
@@ -643,11 +579,9 @@ function Capsule({
 }) {
   const colors = useColors();
 
-  // A finished class says so by fading.
   if (look === "gone") return null;
 
   if (look === "booked" || look === "attended") {
-    // As in the month view's day list, a class of yours shows just a check; the sentence is in the sheet.
     const booked = look === "booked";
     return (
       <Animated.View
@@ -690,7 +624,6 @@ function Capsule({
       {cross ? (
         <SymbolView name={CROSS} size={14} tintColor={ink} />
       ) : (
-        // The row's spoken words, with a capital to stand alone.
         <Text style={[styles.capsuleText, { color: ink }]}>
           {narrow && look === "open" ? left : text.charAt(0).toUpperCase() + text.slice(1)}
         </Text>
@@ -700,7 +633,12 @@ function Capsule({
 }
 
 const styles = StyleSheet.create({
-  strip: { marginHorizontal: PAD, marginBottom: PAD, overflow: "hidden", borderRadius: 14 },
+  strip: {
+    marginHorizontal: PAD,
+    marginBottom: PAD - OUTLINE,
+    overflow: "hidden",
+    borderRadius: 14,
+  },
   indicator: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 14 },
   day: { alignItems: "center", gap: 3, paddingTop: 8, paddingBottom: 10 },
   weekday: { fontSize: 12, fontWeight: "600" },
@@ -709,7 +647,7 @@ const styles = StyleSheet.create({
   bookedDot: { position: "absolute", width: 4, height: 4, borderRadius: 2 },
   pages: { alignItems: "flex-start" },
   layer: { position: "absolute", top: 0, left: 0 },
-  page: { paddingHorizontal: PAD, paddingBottom: PAD },
+  page: { paddingHorizontal: PAD, paddingTop: OUTLINE, paddingBottom: PAD },
   empty: { paddingHorizontal: 6, paddingTop: 6, paddingBottom: 12 },
   rows: { gap: 6 },
   fold: {
@@ -732,9 +670,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderCurve: "continuous",
   },
-  // A narrow page gives the names what it can, so a long one like Weightlifting stays whole.
   rowNarrow: { gap: 6, paddingLeft: 12, paddingRight: 8 },
-  // Wide enough for every time at the usual font size, so the names line up; wider as the text grows.
   time: { minWidth: 52, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
   names: { flex: 1, minWidth: 0 },
   name: { fontSize: 15, fontWeight: "600" },
