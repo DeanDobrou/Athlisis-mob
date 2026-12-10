@@ -1,7 +1,8 @@
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { TypeNames } from "@/components/type-names";
 import { errorMessage } from "@/lib/api";
 import type { MemberClass } from "@/lib/contract";

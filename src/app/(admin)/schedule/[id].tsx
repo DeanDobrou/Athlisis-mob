@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig } from "react-native-reanimated";
 
@@ -14,6 +14,7 @@ import { LoadingView } from "@/components/loading-view";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import { showToast } from "@/components/toast";
 import { TypeNames } from "@/components/type-names";
 import { useAction, useGoBack } from "@/lib/action";

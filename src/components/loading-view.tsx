@@ -1,5 +1,6 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { TextLink } from "@/components/text-link";
 import { spacing, typography, useColors } from "@/lib/theme";
 

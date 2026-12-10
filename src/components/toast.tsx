@@ -1,6 +1,12 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, StyleSheet, Text } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  AppState,
+  Pressable,
+  StyleSheet,
+} from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -16,6 +22,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { useAboveTabBar } from "@/components/tab-bar";
+import { Text } from "@/components/text";
 import { EASE_OUT_FN } from "@/lib/motion";
 import { onSignOut } from "@/lib/session";
 import { radius, spacing, typography, useColors } from "@/lib/theme";
@@ -91,6 +98,23 @@ export function showWaitingToast(text: string) {
 }
 
 /**
+ * How what floats on the tab bar comes and goes, a toast or the connection notice: up out of
+ * the bar and back down into it. Under reduced motion it fades without moving.
+ */
+export function useTabBarMotion() {
+  const reduceMotion = useReducedMotion();
+  return reduceMotion
+    ? {
+        entering: FadeIn.duration(150).reduceMotion(ReduceMotion.Never),
+        exiting: FadeOut.duration(150).reduceMotion(ReduceMotion.Never),
+      }
+    : {
+        entering: FadeInDown.duration(220).easing(EASE_OUT_FN),
+        exiting: FadeOutDown.duration(150).easing(EASE_OUT_FN),
+      };
+}
+
+/**
  * Where toasts appear: once, over the tabs, after the tab bar. A new toast
  * swaps the words in place; holding one stops its clock, and a flick down
  * sends it away.
@@ -98,7 +122,7 @@ export function showWaitingToast(text: string) {
 export function Toaster() {
   const toast = useSyncExternalStore(subscribe, () => current);
   const colors = useColors();
-  const reduceMotion = useReducedMotion();
+  const { entering, exiting } = useTabBarMotion();
   const bottom = useAboveTabBar() + spacing.md;
   const drag = useSharedValue(0);
   const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.get() }] }));
@@ -108,34 +132,27 @@ export function Toaster() {
     drag.set(0);
   }, [toast?.id, drag]);
 
-  const pan = Gesture.Pan()
-    .activeOffsetY([-10, 10])
-    .onBegin(() => scheduleOnRN(pause))
-    .onUpdate((e) => {
+  const pan = usePanGesture({
+    activeOffsetY: [-10, 10],
+    onBegin: () => scheduleOnRN(pause),
+    onUpdate: (e) => {
       // Down follows the finger; up meets friction.
       drag.set(e.translationY > 0 ? e.translationY : e.translationY * 0.2);
-    })
-    .onEnd((e) => {
+    },
+    onDeactivate: (e) => {
       if (e.translationY > 40 || e.velocityY > 500) {
         drag.set(withTiming(160, { duration: 150 }, () => scheduleOnRN(hide)));
       } else {
         drag.set(withSpring(0, { duration: 300, dampingRatio: 1 }));
         scheduleOnRN(resume);
       }
-    })
-    .onFinalize((_, success) => {
-      if (!success) scheduleOnRN(resume);
-    });
+    },
+    onFinalize: (e) => {
+      if (e.canceled) scheduleOnRN(resume);
+    },
+  });
 
   if (!toast) return null;
-
-  // Under reduced motion it fades without moving.
-  const entering = reduceMotion
-    ? FadeIn.duration(150).reduceMotion(ReduceMotion.Never)
-    : FadeInDown.duration(220).easing(EASE_OUT_FN);
-  const exiting = reduceMotion
-    ? FadeOut.duration(150).reduceMotion(ReduceMotion.Never)
-    : FadeOutDown.duration(150).easing(EASE_OUT_FN);
 
   return (
     <Animated.View entering={entering} exiting={exiting} style={[styles.place, { bottom }]}>

@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import type { TextInput } from "react-native";
 
 import { Button } from "@/components/button";
 import { AuthForm, FormMessage, ROOM_FOR_RULES } from "@/components/form-screen";
 import { PasswordRules } from "@/components/password-rules";
+import type { TextInput } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { TextLink } from "@/components/text-link";
 import { useAction } from "@/lib/action";

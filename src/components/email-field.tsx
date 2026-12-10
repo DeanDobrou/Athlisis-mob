@@ -1,7 +1,8 @@
 import { useRouter, type Href } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { Field, useFieldBox } from "@/components/field";
+import { Text } from "@/components/text";
 import { typography, useColors } from "@/lib/theme";
 
 /** The account's email in a form, shaped like a field, opening the screen that changes it. */

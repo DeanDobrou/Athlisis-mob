@@ -1,10 +1,17 @@
 import type { TabTriggerSlotProps } from "expo-router/ui";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { createContext, useContext, type ReactNode, type Ref } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type PressableInstance,
+} from "react-native";
 import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AnimatedText } from "@/components/text";
 import { spacing, useColors } from "@/lib/theme";
 
 /** The floating tab bar's size, and its gap above the bottom safe area. */
@@ -23,15 +30,19 @@ export function useAboveTabBar(): number {
   return insets.bottom + TAB_BAR_GAP + TAB_BAR_HEIGHT;
 }
 
+/** Room for what floats on the tab bar a while, such as the connection notice, set by the tabs' layout. */
+export const OverTabBar = createContext(0);
+
 /**
  * Bottom padding for a tab's scrolling content, so its end scrolls clear of
- * the floating tab bar. On iOS, scroll views with automatic insets already
- * clear the home indicator; Android's leave that to us.
+ * the floating tab bar and of anything floating on it. On iOS, scroll views
+ * with automatic insets already clear the home indicator; Android's leave that to us.
  */
 export function useTabBarSpace(): number {
   const insets = useSafeAreaInsets();
+  const over = useContext(OverTabBar);
   const safeArea = process.env.EXPO_OS === "ios" ? 0 : insets.bottom;
-  return safeArea + TAB_BAR_GAP + TAB_BAR_HEIGHT + spacing.md;
+  return safeArea + TAB_BAR_GAP + TAB_BAR_HEIGHT + spacing.md + over;
 }
 
 /**
@@ -99,7 +110,9 @@ export function TabButton({
   dot,
   isFocused,
   ...props
-}: TabTriggerSlotProps & {
+}: Omit<TabTriggerSlotProps, "ref"> & {
+  // expo-router types this ref as one to the View component, which React Native's types no longer allow.
+  ref?: Ref<PressableInstance>;
   icon: SymbolViewProps["name"];
   focusedIcon?: SymbolViewProps["name"];
   label: string;
@@ -121,14 +134,14 @@ export function TabButton({
         <SymbolView name={isFocused ? focusedIcon : icon} size={22} tintColor={ink} />
         {dot && <View style={[styles.dot, { backgroundColor: colors.destructive }]} />}
       </View>
-      <Animated.Text
+      <AnimatedText
         style={[
           styles.label,
           { color: ink, transitionProperty: "color", transitionDuration: DURATION },
         ]}
       >
         {label}
-      </Animated.Text>
+      </AnimatedText>
     </Pressable>
   );
 }

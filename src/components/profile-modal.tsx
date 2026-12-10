@@ -1,10 +1,10 @@
 import type { Href } from "expo-router";
 import { useRef, useState } from "react";
-import type { TextInput } from "react-native";
 
 import { DateField } from "@/components/date-field";
 import { EmailField } from "@/components/email-field";
 import { FormHeader, FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/components/form-screen";
+import type { TextInput } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { useAction, useGoBack } from "@/lib/action";
 import type { Profile } from "@/lib/contract";

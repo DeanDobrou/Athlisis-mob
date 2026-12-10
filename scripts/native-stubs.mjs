@@ -12,6 +12,14 @@ const STUBS = {
     "export const setItemAsync = async () => {};",
     "export const deleteItemAsync = async () => {};",
   ].join("\n"),
+  // Online at the start; a check sends changes through globalThis.networkListeners.
+  "expo-network": [
+    "export const getNetworkStateAsync = async () => ({ isConnected: true, isInternetReachable: true });",
+    "export const addNetworkStateListener = (listener) => {",
+    "  (globalThis.networkListeners ??= []).push(listener);",
+    "  return { remove() {} };",
+    "};",
+  ].join("\n"),
 };
 
 registerHooks({

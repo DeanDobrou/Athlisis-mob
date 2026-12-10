@@ -1,13 +1,12 @@
-import { router, Stack, useNavigation } from "expo-router";
-// SDK 57 ships this hook here; from SDK 58 it is also exported by "expo-router".
-import { usePreventRemove } from "expo-router/react-navigation";
-import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { router, Stack, usePreventRemove } from "expo-router";
+import { useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import { showActionSheet } from "@/components/action-sheet";
 import { HeaderButton } from "@/components/header-button";
 import { useTabBarSpace } from "@/components/tab-bar";
+import { Text } from "@/components/text";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /**
@@ -89,14 +88,18 @@ export function FormHeader({
   keep?: boolean;
   save?: { onPress: () => void; disabled: boolean };
 }) {
-  const navigation = useNavigation();
-  usePreventRemove(keep && !pending, ({ data }) =>
+  // Discarding lifts the guard before the blocked step runs again, or it would stop that one too.
+  const [discarded, setDiscarded] = useState(false);
+  usePreventRemove(keep && !pending && !discarded, ({ repeat }) =>
     showActionSheet({
       actions: [
         {
           label: "Απόρριψη αλλαγών",
           destructive: true,
-          onPress: () => navigation.dispatch(data.action),
+          onPress: () => {
+            setDiscarded(true);
+            repeat();
+          },
         },
       ],
     }),

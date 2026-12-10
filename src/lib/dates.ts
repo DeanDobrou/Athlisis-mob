@@ -53,18 +53,21 @@ const SHORT_MONTHS = [
   "Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαΐ", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Οκτ", "Νοε", "Δεκ",
 ];
 
-/** 2026-09-28 as Σεπτέμβριος 2026. */
-export function monthName(day: string): string {
-  return `${MONTH_NAMES[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+/** 2026-09-28 as Σεπτέμβριος 2026, or `short` as Σεπ 2026 for a narrow screen. */
+export function monthName(day: string, short = false): string {
+  return `${(short ? SHORT_MONTHS : MONTH_NAMES)[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 }
 
-/** A Monday's week as 5 – 9 Οκτωβρίου, or 28 Σεπ – 2 Οκτ when it spans two months. */
-export function weekTitle(week: string): string {
+/**
+ * A Monday's week as 5 – 9 Οκτωβρίου, or 28 Σεπ – 2 Οκτ when it spans two months.
+ * `short` gives 5 – 9 Οκτ, for a narrow screen.
+ */
+export function weekTitle(week: string, short = false): string {
   const friday = addDays(week, 4);
   const month = (day: string) => Number(day.slice(5, 7)) - 1;
   const date = (day: string) => Number(day.slice(8));
   return month(week) === month(friday)
-    ? `${date(week)} – ${date(friday)} ${MONTHS_OF[month(friday)]}`
+    ? `${date(week)} – ${date(friday)} ${(short ? SHORT_MONTHS : MONTHS_OF)[month(friday)]}`
     : `${date(week)} ${SHORT_MONTHS[month(week)]} – ${date(friday)} ${SHORT_MONTHS[month(friday)]}`;
 }
 

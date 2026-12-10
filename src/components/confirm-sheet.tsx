@@ -1,9 +1,10 @@
 import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
+import { Text } from "@/components/text";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /** A sheet asking to confirm a destructive step: icon, title, message and two choices. */

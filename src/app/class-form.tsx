@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { DateField } from "@/components/date-field";
 import { Chip, FilterChips } from "@/components/filter-chips";
@@ -8,6 +8,7 @@ import { FormHeader, FormMessage, ROOM_FOR_BUTTON, SettingsForm } from "@/compon
 import { LoadingView } from "@/components/loading-view";
 import { StepperRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { showToast } from "@/components/toast";
 import { Dot } from "@/components/type-names";

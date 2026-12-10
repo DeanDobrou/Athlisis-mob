@@ -59,7 +59,9 @@ async function request(path: string, options: Options = {}) {
     // On web the timeout can also cut off the reply itself.
     if (controller.signal.aborted) throw new Error("timed out");
   } catch {
-    throw new ApiError(0, "Δεν υπάρχει σύνδεση. Έλεγξε το ίντερνετ και δοκίμασε ξανά.");
+    // The same words whether the phone is offline or the server is down: either way the person can
+    // only try again, and "check your internet" would be wrong half the time.
+    throw new ApiError(0, "Δεν υπάρχει σύνδεση.");
   } finally {
     clearTimeout(timer);
   }

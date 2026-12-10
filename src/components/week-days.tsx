@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 import Animated, {
   cubicBezier,
   Easing,
@@ -25,6 +25,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { Text, useFontScale } from "@/components/text";
 import { TypeNames } from "@/components/type-names";
 import type { MemberClass } from "@/lib/contract";
 import { dayMonth, weekdayName, WEEKDAYS } from "@/lib/dates";
@@ -42,6 +43,19 @@ import {
 /** Inside the calendar card, as the month grid's padding. */
 const PAD = 10;
 /**
+ * A page narrower than this, about a 320dp screen (a folded phone's cover screen), is too tight
+ * for the full words: the week's title shortens its month and a class shows its places as a number.
+ */
+const NARROW_PAGE = 290;
+
+/** Whether a page this wide is narrow: with the phone's text larger, sooner, as its words take more room. */
+export function useNarrow(width: number): boolean {
+  return width / useFontScale() < NARROW_PAGE;
+}
+
+/** The date's circle in the week's strip, at the phone's usual font size. */
+const DATE_SIZE = 30;
+/**
  * One curve and length for every move here: the push between days, the card's height and the rows
  * the fold shifts. Sharing them keeps the card in step with what it holds.
  */
@@ -54,6 +68,7 @@ const SHIFT = LinearTransition.duration(250).easing(EASING);
 const REVEAL = FadeIn.duration(250).easing(EASING);
 const CONCEAL = FadeOut.duration(150);
 const CHECK = { ios: "checkmark", android: "check", web: "check" } as const;
+const CROSS = { ios: "xmark", android: "close", web: "close" } as const;
 /** A changed status settles in from slightly smaller, never from nothing. */
 const SETTLE = new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.9 }] },
@@ -105,7 +120,9 @@ export function WeekDays({
   const stripWidth = width - PAD * 2;
   const cell = stripWidth / WEEK;
   const weeks = days.length / WEEK;
-  const listKey = `${days[0]}:${days.length}`;
+  // A new width (a resized window, split screen, a foldable opened) remounts it too: scrolling the
+  // old list instead lands short on the last days, as Android stops it at the old width's end.
+  const listKey = `${days[0]}:${days.length}:${width}`;
 
   // The day the pages are on, ahead of `selected` while a swipe reports back.
   const shown = useRef(index);
@@ -285,7 +302,6 @@ export function WeekDays({
       onListed={inList ? listed : undefined}
       day={day}
       classes={byDay.get(day)}
-      today={today}
       now={now}
       width={width}
       activeId={activeId}
@@ -397,6 +413,8 @@ const StripDay = memo(function StripDay({
   onSelect: (day: string) => void;
 }) {
   const colors = useColors();
+  // The circle grows with its number, so the booked dot stays clear of it.
+  const scale = useFontScale();
   const ink = isToday ? colors.onPrimary : past ? colors.textMuted : colors.text;
   return (
     <Pressable
@@ -411,19 +429,24 @@ const StripDay = memo(function StripDay({
       <Text style={[styles.weekday, { color: isToday ? colors.text : colors.textMuted }]}>
         {label}
       </Text>
-      <View style={[styles.date, isToday && { backgroundColor: colors.primary }]}>
+      <View
+        style={[
+          styles.date,
+          { width: DATE_SIZE * scale, height: DATE_SIZE * scale, borderRadius: (DATE_SIZE * scale) / 2 },
+          isToday && { backgroundColor: colors.primary },
+        ]}
+      >
         <Text style={[styles.dateText, { color: ink }]}>{Number(day.slice(8))}</Text>
-        {booked && <View style={[styles.bookedDot, { backgroundColor: ink }]} />}
+        {booked && <View style={[styles.bookedDot, { bottom: 2 * scale, backgroundColor: ink }]} />}
       </View>
     </Pressable>
   );
 });
 
-/** One day: its heading, then its classes, with the finished ones folded away. */
+/** One day's classes, with the finished ones folded away. */
 export const DayPage = memo(function DayPage({
   day,
   classes = [],
-  today,
   now,
   width,
   activeId,
@@ -435,7 +458,6 @@ export const DayPage = memo(function DayPage({
 }: {
   day: string;
   classes?: MemberClass[];
-  today: string;
   now: Date;
   width: number;
   activeId: string | null;
@@ -447,6 +469,7 @@ export const DayPage = memo(function DayPage({
   onListed?: (day: string, mounted: boolean) => void;
 }) {
   const colors = useColors();
+  const narrow = useNarrow(width);
   useEffect(() => {
     if (!onListed) return;
     onListed(day, true);
@@ -462,7 +485,7 @@ export const DayPage = memo(function DayPage({
   const label = count === 1 ? "1 μάθημα ολοκληρώθηκε" : `${count} μαθήματα ολοκληρώθηκαν`;
   // Read straight after each render, so the card resizes in the frame the rows start to move,
   // not a frame or two later when onLayout reports.
-  const pageRef = useRef<View>(null);
+  const pageRef = useRef<ViewInstance>(null);
   useLayoutEffect(() => {
     pageRef.current?.measure((_x, _y, _width, height) => onHeight(day, height));
   });
@@ -473,10 +496,6 @@ export const DayPage = memo(function DayPage({
       style={[styles.page, { width }]}
       onLayout={(e) => onHeight(day, e.nativeEvent.layout.height)}
     >
-      <Text style={[styles.heading, { color: colors.text }]}>
-        {day === today ? "Σήμερα · " : ""}
-        {weekdayName(day)} {dayMonth(day)}
-      </Text>
       {rows.length === 0 ? (
         <Text style={[typography.body, styles.empty, { color: colors.textMuted }]}>
           Δεν υπάρχουν μαθήματα αυτή τη μέρα.
@@ -530,6 +549,7 @@ export const DayPage = memo(function DayPage({
                     look={look}
                     text={text}
                     left={status.left}
+                    narrow={narrow}
                     active={item.id === activeId}
                     onOpen={onOpen}
                   />
@@ -548,6 +568,7 @@ function ClassRow({
   look,
   text,
   left,
+  narrow,
   active,
   onOpen,
 }: {
@@ -555,6 +576,8 @@ function ClassRow({
   look: ClassLook;
   text: string;
   left: number;
+  /** Too narrow for the places in words: the chip shows the number, the row still says them. */
+  narrow: boolean;
   active: boolean;
   onOpen: (classId: string) => void;
 }) {
@@ -574,6 +597,7 @@ function ClassRow({
       <Animated.View
         style={[
           styles.row,
+          narrow && styles.rowNarrow,
           {
             backgroundColor:
               look === "booked" ? colors.primary : past ? "transparent" : colors.accent,
@@ -594,7 +618,7 @@ function ClassRow({
           <TypeNames types={item.types} stacked style={[styles.name, { color: ink }]} />
         </View>
         <LayoutAnimationConfig skipEntering>
-          <Capsule key={look} look={look} left={left} text={text} />
+          <Capsule key={look} look={look} left={left} text={text} narrow={narrow} />
         </LayoutAnimationConfig>
       </Animated.View>
     </Pressable>
@@ -603,9 +627,20 @@ function ClassRow({
 
 /**
  * The class's whole state in one chip, so the row says it once. An open class shows `text`, the
- * places as `classLook` words them, coloured by `left`.
+ * places as `classLook` words them, coloured by `left`. `narrow` keeps the chip small for the names
+ * beside it: an open class shows just the number, a cancelled one a cross, as a booked one its check.
  */
-function Capsule({ look, left = 0, text = "" }: { look: ClassLook; left?: number; text?: string }) {
+function Capsule({
+  look,
+  left = 0,
+  text = "",
+  narrow = false,
+}: {
+  look: ClassLook;
+  left?: number;
+  text?: string;
+  narrow?: boolean;
+}) {
   const colors = useColors();
 
   // A finished class says so by fading.
@@ -641,19 +676,25 @@ function Capsule({ look, left = 0, text = "" }: { look: ClassLook; left?: number
           ? [colors.warningSoft, colors.warning]
           : [colors.successSoft, colors.success];
 
+  const cross = narrow && look === "cancelled";
   return (
     <Animated.View
       entering={SETTLE}
       style={[
         styles.capsule,
+        cross && styles.round,
         { backgroundColor: background },
         look === "cancelled" && { borderWidth: 1, borderStyle: "dashed", borderColor: ink },
       ]}
     >
-      {/* The row's spoken words, with a capital to stand alone. */}
-      <Text style={[styles.capsuleText, { color: ink }]}>
-        {text.charAt(0).toUpperCase() + text.slice(1)}
-      </Text>
+      {cross ? (
+        <SymbolView name={CROSS} size={14} tintColor={ink} />
+      ) : (
+        // The row's spoken words, with a capital to stand alone.
+        <Text style={[styles.capsuleText, { color: ink }]}>
+          {narrow && look === "open" ? left : text.charAt(0).toUpperCase() + text.slice(1)}
+        </Text>
+      )}
     </Animated.View>
   );
 }
@@ -663,13 +704,12 @@ const styles = StyleSheet.create({
   indicator: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 14 },
   day: { alignItems: "center", gap: 3, paddingTop: 8, paddingBottom: 10 },
   weekday: { fontSize: 12, fontWeight: "600" },
-  date: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  date: { alignItems: "center", justifyContent: "center" },
   dateText: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  bookedDot: { position: "absolute", bottom: 2, width: 4, height: 4, borderRadius: 2 },
+  bookedDot: { position: "absolute", width: 4, height: 4, borderRadius: 2 },
   pages: { alignItems: "flex-start" },
   layer: { position: "absolute", top: 0, left: 0 },
   page: { paddingHorizontal: PAD, paddingBottom: PAD },
-  heading: { fontSize: 15, fontWeight: "600", paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10 },
   empty: { paddingHorizontal: 6, paddingTop: 6, paddingBottom: 12 },
   rows: { gap: 6 },
   fold: {
@@ -692,7 +732,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderCurve: "continuous",
   },
-  time: { width: 52, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  // A narrow page gives the names what it can, so a long one like Weightlifting stays whole.
+  rowNarrow: { gap: 6, paddingLeft: 12, paddingRight: 8 },
+  // Wide enough for every time at the usual font size, so the names line up; wider as the text grows.
+  time: { minWidth: 52, fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
   names: { flex: 1, minWidth: 0 },
   name: { fontSize: 15, fontWeight: "600" },
   capsule: {

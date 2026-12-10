@@ -3,7 +3,6 @@ import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 
-import { ActionSheetHost } from "@/components/action-sheet";
 import { TabBar, TabButton } from "@/components/tab-bar";
 import { Toaster } from "@/components/toast";
 import { useColors } from "@/lib/theme";
@@ -69,7 +68,6 @@ export default function AdminLayout() {
         </TabBar>
       </TabList>
       <Toaster />
-      <ActionSheetHost />
     </Tabs>
   );
 }

@@ -1,9 +1,10 @@
 import Constants from "expo-constants";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Divider, LinkRow, WebRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import type { Membership } from "@/lib/contract";
 import { longDate, today } from "@/lib/dates";
 import { euros, groupMemberships, standing } from "@/lib/memberships";
