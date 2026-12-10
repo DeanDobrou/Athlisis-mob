@@ -118,8 +118,11 @@ function Loader({
 }) {
   const card = useAdminData<MemberCard>(`/api/admin/members/${memberId}`);
   const plans = useAdminData<{ plans: Plan[] }>("/api/admin/plans");
-  if (plans.data?.plans.length === 0) return <NoPlans />;
-  if (card.data && plans.data) {
+  const noPlans = plans.data?.plans.length === 0;
+  // An empty list a failed refresh left behind may be out of date (say, a plan just made on
+  // the site), so the error and its retry show instead.
+  if (noPlans && !plans.error) return <NoPlans />;
+  if (!noPlans && card.data && plans.data) {
     return (
       <MembershipForm
         card={card.data}
