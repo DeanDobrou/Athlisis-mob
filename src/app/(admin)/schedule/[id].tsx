@@ -318,7 +318,8 @@ function SwipeRow({
     <ReanimatedSwipeable
       friction={2}
       rightThreshold={40}
-      overshootRight={false}
+      overshootRight
+      overshootFriction={8}
       renderRightActions={(_progress, _translation, swipeable) => (
         <View style={styles.actions}>
           <Pressable

@@ -41,11 +41,9 @@ import { spacing, typography, useColors } from "@/lib/theme";
 import { classPhase, type ClassPhase } from "@/lib/training";
 
 const DAY_GAP = 6;
-/** A day's tile at the phone's usual font size; taller as its text grows. */
 const TILE_HEIGHT = 64;
 const weekPath = (week: string) => `/api/admin/week?start=${week}` as const;
 
-/** The training day `by` days on from `day`, skipping the weekend. */
 function stepDay(day: string, by: 1 | -1): string {
   const next = addDays(day, by);
   const weekday = WEEKDAYS.findIndex((_, i) => addDays(weekStart(next), i) === next);
@@ -58,14 +56,12 @@ export default function ScheduleScreen() {
   const now = today();
   const clock = useClock();
   const [day, setDay] = useState(() => firstTrainingDay(now));
-  // Which way the last move went, so the new day slides in from that side.
   const [forward, setForward] = useState(true);
   const [showPast, setShowPast] = useState(false);
   const week = weekStart(day);
   const { data, error, refresh } = useAdminData<AdminWeek>(weekPath(week));
   const { pending, error: copyError, setError: setCopyError, run } = useAction();
 
-  // Once a week is in, the weeks either side come too, so the arrows answer at once.
   useEffect(() => {
     if (!data) return;
     prefetch(weekPath(addDays(week, -7)));
@@ -88,7 +84,6 @@ export default function ScheduleScreen() {
     });
   }
 
-  // A sideways swipe over the classes moves a day; up and down still scroll.
   const swipe = usePanGesture({
     runOnJS: true,
     activeOffsetX: [-20, 20],
@@ -290,10 +285,11 @@ function DayStrip({
               style={({ pressed }) => [
                 styles.tile,
                 { minHeight: tileHeight },
+                styles.dayBorder,
+                date === now && { borderColor: colors.primary },
                 pressed && (on ? styles.pressedOn : { backgroundColor: colors.accent }),
               ]}
             >
-              {date === now && <View style={[styles.today, { backgroundColor: ink }]} />}
               <AnimatedText style={[typography.footnote, styles.semibold, { color: ink }, transition]}>
                 {short}
               </AnimatedText>
@@ -311,7 +307,6 @@ function DayStrip({
   );
 }
 
-/** The cards' outline while the week is on its way, so nothing jumps when it comes. */
 function Placeholders() {
   const colors = useColors();
   return (
@@ -354,8 +349,6 @@ function ClassCard({ c, phase }: { c: WeekClass; phase: ClassPhase }) {
     <Pressable
       accessibilityRole="button"
       onPress={() => {
-        // The class screen draws from this card at once; its own fetch adds the note. A key
-        // of its own, not the class's address, so the class form never opens from it.
         seed(`class:${c.id}`, { ...c, notes: null });
         router.push({ pathname: "/schedule/[id]", params: { id: c.id } });
       }}
@@ -418,7 +411,6 @@ const styles = StyleSheet.create({
   stripPlace: { marginTop: -spacing.sm },
   strip: { flexDirection: "row", gap: DAY_GAP },
   passThrough: { pointerEvents: "none" },
-  // The tiles under the thumb, and the thumb itself, take the height of the labelled ones.
   tile: {
     flex: 1,
     alignItems: "center",
@@ -429,12 +421,11 @@ const styles = StyleSheet.create({
   },
   thumb: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 14, borderCurve: "continuous" },
   pressedOn: { opacity: 0.85 },
-  today: { position: "absolute", top: 6, width: 4, height: 4, borderRadius: 2 },
+  dayBorder: { borderWidth: 2, borderColor: "transparent" },
   date: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
   meta: { fontSize: 11 },
   semibold: { fontWeight: "600" },
   medium: { fontWeight: "500" },
-  // The card centres its text; the buttons still take the card's full width.
   stretch: { alignSelf: "stretch" },
   empty: {
     alignItems: "center",

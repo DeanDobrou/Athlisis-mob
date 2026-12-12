@@ -30,7 +30,6 @@ export default function TodayScreen() {
   const colors = useColors();
   const router = useRouter();
   const { data, error, refresh } = useAdminData<AdminToday>("/api/admin/today");
-  // Left open at the door: a class turns Τώρα and a late booker shows up without a pull.
   useFocusEffect(
     useCallback(() => {
       const timer = setInterval(() => void refresh(), 60_000);
@@ -44,7 +43,6 @@ export default function TodayScreen() {
   const now = today();
   const next = data.upcoming.find((c) => c.status !== "cancelled")?.id;
   const isOpen = (id: string) => open[id] ?? id === next;
-  // With no classes, nobody comes in to pay: the section would only say all have paid.
   const showPays = data.upcoming.length > 0 || data.finished.length > 0 || data.pays.length > 0;
   const card = (c: WeekClass) => (
     <Animated.View key={c.id} layout={SETTLE}>
@@ -93,20 +91,20 @@ export default function TodayScreen() {
           </Animated.View>
         )}
 
-        <Animated.View layout={SETTLE} style={styles.block}>
-          <SectionTitle>Μαθήματα σήμερα</SectionTitle>
-          {data.upcoming.length === 0 ? (
-            <Section>
-              <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
-                {data.finished.length === 0
-                  ? "Δεν υπάρχουν μαθήματα σήμερα."
-                  : "Τα σημερινά μαθήματα τελείωσαν."}
-              </Text>
-            </Section>
-          ) : (
-            data.upcoming.map(card)
-          )}
-        </Animated.View>
+        {(data.upcoming.length > 0 || data.finished.length === 0) && (
+          <Animated.View layout={SETTLE} style={styles.block}>
+            <SectionTitle>Μαθήματα σήμερα</SectionTitle>
+            {data.upcoming.length === 0 ? (
+              <Section>
+                <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
+                  Δεν υπάρχουν μαθήματα σήμερα.
+                </Text>
+              </Section>
+            ) : (
+              data.upcoming.map(card)
+            )}
+          </Animated.View>
+        )}
 
         {data.finished.length > 0 && (
           <Animated.View layout={SETTLE} style={styles.block}>
@@ -140,7 +138,6 @@ function PayRow({ pay, onCollect }: { pay: TodayPay; onCollect: () => void }) {
   );
 }
 
-/** A class: its time, types and places, opening to who is booked on it. */
 function ClassCard({
   roster: c,
   phase,
