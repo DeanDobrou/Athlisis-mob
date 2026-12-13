@@ -12,6 +12,7 @@ import { useAction, useGoBack } from "@/lib/action";
 import { useClock } from "@/lib/clock";
 import type { MemberClass } from "@/lib/contract";
 import { minutesUntil, shortDate, timeBefore, weekdayName } from "@/lib/dates";
+import { haptics } from "@/lib/haptics";
 import { bookClass, cancelClass, checkInClass, useSchedule } from "@/lib/schedule";
 import { radius, spacing, typography, useColors } from "@/lib/theme";
 import {
@@ -65,11 +66,13 @@ export default function ClassSheet() {
   const book = () => {
     void run(async () => {
       await bookClass(item.id);
+      haptics.success();
       goBack();
     });
   };
 
   const cancel = (bookingId: string) => {
+    haptics.destructive();
     void run(async () => {
       const owed = await cancelClass(item.id, bookingId);
       if (owed) {
@@ -105,7 +108,12 @@ export default function ClassSheet() {
         return (
           <Button
             label="Κάνε check-in"
-            onPress={() => void run(() => checkInClass(item.id, bookingId))}
+            onPress={() =>
+              void run(async () => {
+                await checkInClass(item.id, bookingId);
+                haptics.success();
+              })
+            }
             pending={pending}
           />
         );

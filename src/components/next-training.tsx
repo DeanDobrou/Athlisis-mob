@@ -7,6 +7,7 @@ import { TypeNames } from "@/components/type-names";
 import { errorMessage } from "@/lib/api";
 import type { MemberClass } from "@/lib/contract";
 import { addDays, shortDate, timeBefore, today, weekdayName, weekdayShort } from "@/lib/dates";
+import { haptics } from "@/lib/haptics";
 import { checkInClass } from "@/lib/schedule";
 import { spacing, typography, useColors } from "@/lib/theme";
 import {
@@ -53,7 +54,9 @@ export function NextTraining({
     setPending(true);
     try {
       await checkInClass(item.id, bookingId);
+      haptics.success();
     } catch (e) {
+      haptics.error();
       Alert.alert("Το check-in δεν έγινε", errorMessage(e));
     }
     setPending(false);
