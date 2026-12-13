@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import type { Membership, PastMembership } from "@/lib/contract";
 import { longDate, today } from "@/lib/dates";
 import { euros, groupMemberships, PAYMENT_METHODS, standing } from "@/lib/memberships";

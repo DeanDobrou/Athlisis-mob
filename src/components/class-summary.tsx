@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Badge } from "@/components/badge";
+import { Text } from "@/components/text";
 import { TypeNames } from "@/components/type-names";
 import type { WeekClass } from "@/lib/contract";
 import { spacing, typography, useColors } from "@/lib/theme";

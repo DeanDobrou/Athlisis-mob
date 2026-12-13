@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { DateField } from "@/components/date-field";
@@ -11,12 +11,13 @@ import { PlanPicker } from "@/components/plan-picker";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { Segmented } from "@/components/segmented";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { TextLink } from "@/components/text-link";
 import { showToast } from "@/components/toast";
 import { useAction, useGoBack } from "@/lib/action";
 import { useAdminData } from "@/lib/admin";
-import { api } from "@/lib/api";
+import { api, sitePage } from "@/lib/api";
 import type { AdminMembers, MemberCard, PaymentMethod, Plan } from "@/lib/contract";
 import { addDays, longDate, today } from "@/lib/dates";
 import { newPayment, PAYMENT_METHODS, periodEnd, type PayChoice } from "@/lib/memberships";
@@ -117,7 +118,11 @@ function Loader({
 }) {
   const card = useAdminData<MemberCard>(`/api/admin/members/${memberId}`);
   const plans = useAdminData<{ plans: Plan[] }>("/api/admin/plans");
-  if (card.data && plans.data && plans.data.plans.length > 0) {
+  const noPlans = plans.data?.plans.length === 0;
+  // An empty list a failed refresh left behind may be out of date (say, a plan just made on
+  // the site), so the error and its retry show instead.
+  if (noPlans && !plans.error) return <NoPlans />;
+  if (!noPlans && card.data && plans.data) {
     return (
       <MembershipForm
         card={card.data}
@@ -138,6 +143,28 @@ function Loader({
           void plans.refresh();
         }}
       />
+    </>
+  );
+}
+
+/**
+ * No plan to sell yet. Plans are made on the site; coming back to the app
+ * fetches them again, so the form opens once there is one.
+ */
+function NoPlans() {
+  const colors = useColors();
+  return (
+    <>
+      <FormHeader title={TITLE} />
+      <View style={styles.noPlans}>
+        <Text style={[typography.body, styles.center, { color: colors.textMuted }]}>
+          Δεν υπάρχει κανένα πακέτο ακόμα. Πρόσθεσε πρώτα ένα πακέτο για να καταχωρίσεις συνδρομή.
+        </Text>
+        <TextLink
+          label="Νέο πακέτο στον ιστότοπο"
+          onPress={() => void Linking.openURL(sitePage("/plans/create"))}
+        />
+      </View>
     </>
   );
 }
@@ -324,6 +351,8 @@ function Choice({ label, on, onPick }: { label: string; on: boolean; onPick: () 
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xl * 2 },
   empty: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+  noPlans: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
+  center: { textAlign: "center" },
   grow: { flex: 1, gap: 2 },
   block: { gap: spacing.sm },
   note: { paddingHorizontal: spacing.lg, lineHeight: 18 },

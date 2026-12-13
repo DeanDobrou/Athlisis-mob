@@ -1,10 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { FormHeader, FormMessage } from "@/components/form-screen";
 import { LoadingView } from "@/components/loading-view";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section } from "@/components/section";
+import { Text } from "@/components/text";
 import { showToast } from "@/components/toast";
 import { TypeNames } from "@/components/type-names";
 import { useAction, useGoBack } from "@/lib/action";

@@ -1,8 +1,9 @@
 import { useState, type Ref } from "react";
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+import { Pressable, StyleSheet, View, type TextInputProps } from "react-native";
 import { SymbolView } from "expo-symbols";
 
 import { Field, useFieldBox } from "@/components/field";
+import { TextInput } from "@/components/text";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /**

@@ -1,6 +1,6 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeOut,
@@ -16,7 +16,8 @@ import { Pill } from "@/components/pill";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
-import { useAdminData } from "@/lib/admin";
+import { AnimatedText, Text } from "@/components/text";
+import { useAdminData, useViewEffect } from "@/lib/admin";
 import { useClock } from "@/lib/clock";
 import type { AdminToday, TodayPay, WeekClass } from "@/lib/contract";
 import { dayMonth, today, weekdayName } from "@/lib/dates";
@@ -29,8 +30,7 @@ export default function TodayScreen() {
   const colors = useColors();
   const router = useRouter();
   const { data, error, refresh } = useAdminData<AdminToday>("/api/admin/today");
-  // Left open at the door: a class turns Τώρα and a late booker shows up without a pull.
-  useFocusEffect(
+  useViewEffect(
     useCallback(() => {
       const timer = setInterval(() => void refresh(), 60_000);
       return () => clearInterval(timer);
@@ -43,6 +43,7 @@ export default function TodayScreen() {
   const now = today();
   const next = data.upcoming.find((c) => c.status !== "cancelled")?.id;
   const isOpen = (id: string) => open[id] ?? id === next;
+  const showPays = data.upcoming.length > 0 || data.finished.length > 0 || data.pays.length > 0;
   const card = (c: WeekClass) => (
     <Animated.View key={c.id} layout={SETTLE}>
       <ClassCard
@@ -63,45 +64,47 @@ export default function TodayScreen() {
         </Text>
         <FormMessage error={error} />
 
-        <Animated.View layout={SETTLE}>
-          <Section title="Πληρώνουν σήμερα">
-            {data.pays.length === 0 ? (
-              <Animated.Text
-                entering={FadeIn.duration(200)}
-                style={[typography.subhead, styles.empty, { color: colors.textMuted }]}
-              >
-                Όσοι έρχονται σήμερα έχουν πληρώσει.
-              </Animated.Text>
-            ) : (
-              data.pays.map((pay, i) => (
-                <Animated.View
-                  key={`${pay.membership_id}-${pay.start_time}`}
+        {showPays && (
+          <Animated.View layout={SETTLE}>
+            <Section title="Πληρώνουν σήμερα">
+              {data.pays.length === 0 ? (
+                <AnimatedText
                   entering={FadeIn.duration(200)}
-                  exiting={FadeOut.duration(150)}
-                  layout={SETTLE}
+                  style={[typography.subhead, styles.empty, { color: colors.textMuted }]}
                 >
-                  {i > 0 && <Divider />}
-                  <PayRow pay={pay} onCollect={() => router.push(`/membership/${pay.membership_id}`)} />
-                </Animated.View>
-              ))
-            )}
-          </Section>
-        </Animated.View>
-
-        <Animated.View layout={SETTLE} style={styles.block}>
-          <SectionTitle>Μαθήματα σήμερα</SectionTitle>
-          {data.upcoming.length === 0 ? (
-            <Section>
-              <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
-                {data.finished.length === 0
-                  ? "Δεν υπάρχουν μαθήματα σήμερα."
-                  : "Τα σημερινά μαθήματα τελείωσαν."}
-              </Text>
+                  Όσοι έρχονται σήμερα έχουν πληρώσει.
+                </AnimatedText>
+              ) : (
+                data.pays.map((pay, i) => (
+                  <Animated.View
+                    key={`${pay.membership_id}-${pay.start_time}`}
+                    entering={FadeIn.duration(200)}
+                    exiting={FadeOut.duration(150)}
+                    layout={SETTLE}
+                  >
+                    {i > 0 && <Divider />}
+                    <PayRow pay={pay} onCollect={() => router.push(`/membership/${pay.membership_id}`)} />
+                  </Animated.View>
+                ))
+              )}
             </Section>
-          ) : (
-            data.upcoming.map(card)
-          )}
-        </Animated.View>
+          </Animated.View>
+        )}
+
+        {(data.upcoming.length > 0 || data.finished.length === 0) && (
+          <Animated.View layout={SETTLE} style={styles.block}>
+            <SectionTitle>Μαθήματα σήμερα</SectionTitle>
+            {data.upcoming.length === 0 ? (
+              <Section>
+                <Text style={[typography.subhead, styles.empty, { color: colors.textMuted }]}>
+                  Δεν υπάρχουν μαθήματα σήμερα.
+                </Text>
+              </Section>
+            ) : (
+              data.upcoming.map(card)
+            )}
+          </Animated.View>
+        )}
 
         {data.finished.length > 0 && (
           <Animated.View layout={SETTLE} style={styles.block}>
@@ -135,7 +138,6 @@ function PayRow({ pay, onCollect }: { pay: TodayPay; onCollect: () => void }) {
   );
 }
 
-/** A class: its time, types and places, opening to who is booked on it. */
 function ClassCard({
   roster: c,
   phase,

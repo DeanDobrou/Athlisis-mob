@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
+import { Text } from "@/components/text";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /** A tappable line of text, for the secondary actions under a form. */

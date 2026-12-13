@@ -1,7 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { Field, useFieldBox } from "@/components/field";
+import { Text } from "@/components/text";
 import { longDate, today } from "@/lib/dates";
 import { typography, useColors } from "@/lib/theme";
 

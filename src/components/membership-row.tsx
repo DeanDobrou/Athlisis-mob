@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Badge } from "@/components/badge";
 import { LinkRow } from "@/components/rows";
+import { Text } from "@/components/text";
 import type { AdminMembership } from "@/lib/contract";
 import { longDate, shortDate } from "@/lib/dates";
 import { moneyLine, stateBadge } from "@/lib/memberships";

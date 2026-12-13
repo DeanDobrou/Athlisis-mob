@@ -13,6 +13,7 @@ import type {
   SyncData,
   TokenReply,
 } from "@/lib/contract";
+import { onBackOnline } from "@/lib/network";
 import { getToken, onSignOut, signInWith } from "@/lib/session";
 
 type ScheduleState = {
@@ -20,6 +21,7 @@ type ScheduleState = {
   memberships: Membership[] | null;
   profile: Profile | null;
   refreshing: boolean;
+  /** Why the last refresh failed; kept through a retry, until one succeeds. */
   error: string | null;
   /** A sync has finished since sign-in, even a failed one: no profile now means none is coming. */
   checked: boolean;
@@ -118,7 +120,8 @@ export async function refreshSchedule(): Promise<void> {
   const started = session;
   const token = getToken();
   lastAttempt = Date.now();
-  set({ refreshing: true, error: null });
+  // The last failure stays said while this one runs, so the notice doesn't blink off and on.
+  set({ refreshing: true });
 
   try {
     const fresh = await apiIfChanged<SyncData>(
@@ -135,10 +138,10 @@ export async function refreshSchedule(): Promise<void> {
       // phone) must not keep the new reply off the screen.
       try {
         cache?.create({ overwrite: true });
-        cache?.write(JSON.stringify({ etag, ...shown(fresh.data) }));
+        cache?.writeSync(JSON.stringify({ etag, ...shown(fresh.data) }));
       } catch {}
     }
-    set({ refreshing: false, checked: true });
+    set({ refreshing: false, checked: true, error: null });
   } catch (e) {
     if (session !== started) return;
     // Failed on a token a password change has since replaced: try again with the new one.
@@ -242,6 +245,11 @@ export async function checkInClass(classId: string, bookingId: string): Promise<
     () => patch(classId, (c) => ({ ...c, my_booking: { id: bookingId, status: "checked_in" } })),
   );
 }
+
+// Back online: refresh at once, rather than at the next touch or pull.
+onBackOnline(() => {
+  if (getToken()) void refreshSchedule();
+});
 
 onSignOut(() => {
   session += 1;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { radius, spacing, typography, useColors } from "@/lib/theme";
 
 /** A form field: its label, then its control, then the server's `error` for it. */

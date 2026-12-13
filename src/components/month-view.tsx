@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   FadeInLeft,
   FadeInRight,
@@ -7,6 +7,7 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 
+import { Text, useFontScale } from "@/components/text";
 import { DayPage, EASING, RESIZE } from "@/components/week-days";
 import type { MemberClass } from "@/lib/contract";
 import {
@@ -46,6 +47,8 @@ export function MonthGrid({
   const colors = useColors();
   const first = weekStart(firstTrainingDay(month));
   const cellWidth = (width - CARD_PADDING * 2) / 5;
+  // The circles grow with their numbers, so the booked dot stays clear of them, as far as a cell allows.
+  const scale = Math.min(useFontScale(), Math.max(1, cellWidth / RING));
   const rows = Array.from({ length: ROWS }, (_, row) =>
     WEEKDAYS.map((_, column) => addDays(first, row * 7 + column)),
   );
@@ -72,12 +75,13 @@ export function MonthGrid({
                   day={day}
                   classes={byDay.get(day) ?? []}
                   width={cellWidth}
+                  scale={scale}
                   today={today}
                   selected={day === selected}
                   onSelect={onSelect}
                 />
               ) : (
-                <View key={day} style={{ width: cellWidth, height: DAY_HEIGHT }} />
+                <View key={day} style={{ width: cellWidth, height: DAY_HEIGHT * scale }} />
               ),
             )}
           </View>
@@ -95,6 +99,7 @@ function Day({
   day,
   classes,
   width,
+  scale,
   today,
   selected,
   onSelect,
@@ -102,6 +107,8 @@ function Day({
   day: string;
   classes: MemberClass[];
   width: number;
+  /** How much larger than usual to draw the circles, as the phone's font is. */
+  scale: number;
   today: string;
   selected: boolean;
   onSelect: (day: string) => void;
@@ -131,14 +138,29 @@ function Day({
       accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={() => onSelect(day)}
-      style={({ pressed }) => [styles.day, { width, opacity: pressed ? 0.6 : 1 }]}
+      style={({ pressed }) => [
+        styles.day,
+        { width, height: DAY_HEIGHT * scale, opacity: pressed ? 0.6 : 1 },
+      ]}
     >
-      <View style={[styles.ring, selected && { borderColor: colors.primary }]}>
-        <View style={[styles.circle, isToday && { backgroundColor: colors.primary }]}>
+      <View
+        style={[
+          styles.ring,
+          { width: RING * scale, height: RING * scale, borderRadius: (RING * scale) / 2 },
+          selected && { borderColor: colors.primary },
+        ]}
+      >
+        <View
+          style={[
+            styles.circle,
+            { width: CIRCLE * scale, height: CIRCLE * scale, borderRadius: (CIRCLE * scale) / 2 },
+            isToday && { backgroundColor: colors.primary },
+          ]}
+        >
           <Text style={[typography.body, isToday && styles.bold, { color: ink }]}>
             {Number(day.slice(8))}
           </Text>
-          {booked && <View style={[styles.bookedDot, { backgroundColor: ink }]} />}
+          {booked && <View style={[styles.bookedDot, { bottom: 4 * scale, backgroundColor: ink }]} />}
         </View>
       </View>
     </Pressable>
@@ -152,7 +174,6 @@ function Day({
 export function DayClasses({
   day,
   classes,
-  today,
   now,
   width,
   activeId,
@@ -160,7 +181,6 @@ export function DayClasses({
 }: {
   day: string;
   classes: MemberClass[];
-  today: string;
   now: Date;
   width: number;
   /** The class whose sheet is open, kept marked behind it. */
@@ -195,7 +215,6 @@ export function DayClasses({
           <DayPage
             day={day}
             classes={classes}
-            today={today}
             now={now}
             width={width}
             activeId={activeId}
@@ -215,23 +234,17 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: CARD_PADDING, paddingBottom: CARD_PADDING },
   row: { flexDirection: "row" },
   label: { textAlign: "center", paddingBottom: spacing.sm },
-  day: { height: DAY_HEIGHT, alignItems: "center", justifyContent: "center" },
+  day: { alignItems: "center", justifyContent: "center" },
   ring: {
-    width: RING,
-    height: RING,
-    borderRadius: RING / 2,
     borderWidth: 2,
     borderColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
   },
   circle: {
-    width: CIRCLE,
-    height: CIRCLE,
-    borderRadius: CIRCLE / 2,
     alignItems: "center",
     justifyContent: "center",
   },
-  bookedDot: { position: "absolute", bottom: 4, width: 4, height: 4, borderRadius: 2 },
+  bookedDot: { position: "absolute", width: 4, height: 4, borderRadius: 2 },
   bold: { fontWeight: "600" },
 });

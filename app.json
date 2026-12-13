@@ -2,7 +2,7 @@
   "expo": {
     "name": "Athlisis",
     "slug": "ATLS",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "athlisis",
@@ -41,6 +41,14 @@
         {
           "supportedLocales": {
             "ios": ["el"]
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 29
           }
         }
       ]

@@ -7,7 +7,6 @@ import {
   PixelRatio,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -24,7 +23,8 @@ import { DayClasses, MonthGrid } from "@/components/month-view";
 import { NextTraining } from "@/components/next-training";
 import { Segmented } from "@/components/segmented";
 import { TabScroll } from "@/components/tab-scroll";
-import { WeekDays } from "@/components/week-days";
+import { Text } from "@/components/text";
+import { OUTLINE, useNarrow, WeekDays } from "@/components/week-days";
 import { useClock } from "@/lib/clock";
 import type { MemberClass } from "@/lib/contract";
 import {
@@ -83,19 +83,15 @@ function pagesAround(opening: string, classes: MemberClass[], mode: Mode): strin
 export default function CalendarScreen() {
   const colors = useColors();
   const { width } = useWindowDimensions();
-  // The pages fill the calendar card: the screen less its margins and border.
-  // In whole pixels, with the lists held to it: Android pages by a list's pixel width, and a
-  // fraction of a pixel off per page adds up over a year of days.
   const pageWidth = PixelRatio.roundToNearestPixel(width - (spacing.lg + 1) * 2);
+  const narrow = useNarrow(pageWidth);
   const { classes, refreshing, error } = useSchedule();
   const [mode, setMode] = useState<Mode>("week");
   const [focus, setFocus] = useState<string | null>(null);
   const list = useRef<FlatList<string>>(null);
   const router = useRouter();
-  // The class whose sheet is open, kept marked behind it.
   const pathname = usePathname();
   const activeId = pathname.startsWith("/class/") ? pathname.slice("/class/".length) : null;
-  // Which classes are over, open to check-in or past cancelling is read off this clock.
   const now = useClock();
 
   const day = today(now);
@@ -113,12 +109,10 @@ export default function CalendarScreen() {
     }
     return map;
   }, [classes]);
-  // The week view swipes day by day: Monday to Friday of every week page.
   const days = useMemo(
     () => (mode === "week" ? pages.flatMap((w) => WEEKDAYS.map((_, i) => addDays(w, i))) : []),
     [mode, pages],
   );
-  // A day picked in the month view outside the weeks there are opens the week on today.
   const focused = mode === "week" && !days.includes(focus ?? start) ? start : (focus ?? start);
   const openingIndex = pages.indexOf(opening);
   const found = pages.indexOf(pageOf(focused));
@@ -131,14 +125,12 @@ export default function CalendarScreen() {
     setHeights((all) => (all[key] === height ? all : { ...all, [key]: height }));
   }, []);
 
-  /** The day a page selects: today on today's page, otherwise its first training day. */
   function focusFor(target: string) {
     return target === opening ? start : firstTrainingDay(target);
   }
 
   function goTo(index: number) {
     if (mode === "week") {
-      // The arrows keep the weekday, even through today's week.
       setFocus(addDays(focused, (index - current) * 7));
       return;
     }
@@ -173,19 +165,25 @@ export default function CalendarScreen() {
         <View style={styles.bar}>
           <LayoutAnimationConfig skipEntering>
             {/* The new range slides in from the side it came from while the old one fades out. */}
-            <Animated.Text
+            <Animated.View
               key={page}
               entering={(moved.forward ? FadeInRight : FadeInLeft)
                 .duration(320)
                 .easing(EASE_OUT_FN)
                 .withInitialValues({ transform: [{ translateX: moved.forward ? 48 : -48 }] })}
               exiting={FadeOut.duration(140)}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[typography.title, styles.range, { color: colors.text }]}
+              style={styles.range}
             >
-              {title(page)}
-            </Animated.Text>
+              {/* Android shrinks a fitted title but never grows it back: a new width fits it anew. */}
+              <Text
+                key={pageWidth}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[typography.title, styles.rangeText, { color: colors.text }]}
+              >
+                {title(page, narrow)}
+              </Text>
+            </Animated.View>
           </LayoutAnimationConfig>
           {current !== openingIndex && (
             <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(140)}>
@@ -273,7 +271,7 @@ export default function CalendarScreen() {
                   }}
                 >
                   <FlatList
-                    key={`${pages[0]}:${pages.length}`}
+                    key={`${pages[0]}:${pages.length}:${pageWidth}`}
                     style={{ width: pageWidth }}
                     ref={list}
                     horizontal
@@ -328,7 +326,6 @@ export default function CalendarScreen() {
           <DayClasses
             day={focused}
             classes={byDay.get(focused) ?? NO_CLASSES}
-            today={day}
             now={now}
             width={pageWidth}
             activeId={activeId}
@@ -393,7 +390,7 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     overflow: "hidden",
   },
-  dayCard: { paddingTop: spacing.md },
+  dayCard: { paddingTop: spacing.md - OUTLINE },
   bar: {
     flexDirection: "row",
     alignItems: "center",
@@ -404,7 +401,8 @@ const styles = StyleSheet.create({
   },
   rule: { height: 1, marginHorizontal: 14, marginBottom: spacing.sm },
   pages: { alignItems: "flex-start" },
-  range: { flex: 1, fontVariant: ["tabular-nums"] },
+  range: { flex: 1 },
+  rangeText: { fontVariant: ["tabular-nums"] },
   today: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   arrow: {
     width: 44,

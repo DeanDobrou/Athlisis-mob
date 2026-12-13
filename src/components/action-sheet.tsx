@@ -1,8 +1,9 @@
 import { useState, useSyncExternalStore } from "react";
-import { ActionSheetIOS, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActionSheetIOS, Modal, Pressable, StyleSheet, View } from "react-native";
 import Animated, { SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Text } from "@/components/text";
 import { DRAWER_FN } from "@/lib/motion";
 import { onSignOut } from "@/lib/session";
 import { currentColors, spacing, typography, useColors } from "@/lib/theme";
@@ -49,8 +50,8 @@ export function showActionSheet(sheet: Sheet) {
 }
 
 /**
- * Where Android draws action sheets, over a dimmed screen: once, next to the
- * Toaster. It slides up on the sheet curve, and on closing the last sheet stays
+ * Where Android draws action sheets, over a dimmed screen: once, in the root
+ * layout, so the admin and member apps share it. It slides up on the sheet curve, and on closing the last sheet stays
  * drawn while the Modal fades, so it never blinks away.
  */
 export function ActionSheetHost() {

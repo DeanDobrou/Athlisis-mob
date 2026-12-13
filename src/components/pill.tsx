@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 
+import { Text } from "@/components/text";
 import { pressScale } from "@/lib/motion";
 import { typography, useColors } from "@/lib/theme";
 

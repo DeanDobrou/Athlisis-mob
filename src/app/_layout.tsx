@@ -7,6 +7,9 @@ import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { ActionSheetHost } from "@/components/action-sheet";
+import { UpdateRequired } from "@/components/update-required";
+import { useUpdateRequired } from "@/lib/app-version";
 import { loadSchedule, refreshSchedule, useRole } from "@/lib/schedule";
 import { loadSession, useSession } from "@/lib/session";
 import { groupedScreenOptions, modalOptions, useColors, useNavigationTheme } from "@/lib/theme";
@@ -19,6 +22,7 @@ export default function RootLayout() {
   const colors = useColors();
   const role = useRole();
   const signedIn = session.status === "signedIn";
+  const updateRequired = useUpdateRequired();
 
   useEffect(() => {
     void loadSession();
@@ -43,6 +47,8 @@ export default function RootLayout() {
   }, [session.status]);
 
   if (session.status === "loading") return null;
+
+  if (updateRequired) return <UpdateRequired />;
 
   // Signed in, the role comes with the first sync.
   if (signedIn && !role) {
@@ -111,6 +117,7 @@ export default function RootLayout() {
               <Stack.Screen name="set-password" />
             </Stack.Protected>
           </Stack>
+          <ActionSheetHost />
           <StatusBar style="auto" />
         </ThemeProvider>
       </KeyboardProvider>

@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
-import Animated, { useReducedMotion } from "react-native-reanimated";
+import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
+import Animated, { LayoutAnimationConfig, useReducedMotion } from "react-native-reanimated";
 
-import { pressScale } from "@/lib/motion";
+import { Text } from "@/components/text";
+import { APPEAR, DISAPPEAR, pressScale } from "@/lib/motion";
 import { radius, spacing, typography, useColors, type Colors } from "@/lib/theme";
 
 type Tone = "primary" | "warning" | "danger" | "dangerOutline" | "plain";
@@ -57,13 +58,17 @@ export function Button({
             pressScale(pressed, reduceMotion),
           ]}
         >
-          {pending ? (
-            <ActivityIndicator color={ink} />
-          ) : (
-            <Text style={[typography.headline, styles.label, { color: ink }]}>
-              {label}
-            </Text>
-          )}
+          <LayoutAnimationConfig skipEntering skipExiting>
+            {pending ? (
+              <Animated.View key="pending" entering={APPEAR} exiting={DISAPPEAR}>
+                <ActivityIndicator color={ink} />
+              </Animated.View>
+            ) : (
+              <Animated.View key="label" entering={APPEAR} exiting={DISAPPEAR}>
+                <Text style={[typography.headline, styles.label, { color: ink }]}>{label}</Text>
+              </Animated.View>
+            )}
+          </LayoutAnimationConfig>
         </Animated.View>
       )}
     </Pressable>
@@ -72,7 +77,6 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    // At least 50 high, taller when a long label wraps at a large font size.
     minHeight: 50,
     paddingVertical: spacing.sm,
     borderWidth: 1,

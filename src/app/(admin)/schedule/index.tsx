@@ -1,8 +1,8 @@
 import { Stack, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Pressable, StyleSheet, View } from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
   FadeInLeft,
@@ -19,6 +19,7 @@ import { FormMessage } from "@/components/form-screen";
 import { HeaderButton } from "@/components/header-button";
 import { LoadingView } from "@/components/loading-view";
 import { TabScroll } from "@/components/tab-scroll";
+import { AnimatedText, Text, useFontScale } from "@/components/text";
 import { showToast } from "@/components/toast";
 import { useAction } from "@/lib/action";
 import { prefetch, seed, useAdminData } from "@/lib/admin";
@@ -40,9 +41,9 @@ import { spacing, typography, useColors } from "@/lib/theme";
 import { classPhase, type ClassPhase } from "@/lib/training";
 
 const DAY_GAP = 6;
+const TILE_HEIGHT = 64;
 const weekPath = (week: string) => `/api/admin/week?start=${week}` as const;
 
-/** The training day `by` days on from `day`, skipping the weekend. */
 function stepDay(day: string, by: 1 | -1): string {
   const next = addDays(day, by);
   const weekday = WEEKDAYS.findIndex((_, i) => addDays(weekStart(next), i) === next);
@@ -55,14 +56,12 @@ export default function ScheduleScreen() {
   const now = today();
   const clock = useClock();
   const [day, setDay] = useState(() => firstTrainingDay(now));
-  // Which way the last move went, so the new day slides in from that side.
   const [forward, setForward] = useState(true);
   const [showPast, setShowPast] = useState(false);
   const week = weekStart(day);
   const { data, error, refresh } = useAdminData<AdminWeek>(weekPath(week));
   const { pending, error: copyError, setError: setCopyError, run } = useAction();
 
-  // Once a week is in, the weeks either side come too, so the arrows answer at once.
   useEffect(() => {
     if (!data) return;
     prefetch(weekPath(addDays(week, -7)));
@@ -85,18 +84,17 @@ export default function ScheduleScreen() {
     });
   }
 
-  // A sideways swipe over the classes moves a day; up and down still scroll.
-  const swipe = Gesture.Pan()
-    .runOnJS(true)
-    .activeOffsetX([-20, 20])
-    .failOffsetY([-15, 15])
-    .onEnd((e) => {
+  const swipe = usePanGesture({
+    runOnJS: true,
+    activeOffsetX: [-20, 20],
+    failOffsetY: [-15, 15],
+    onDeactivate: (e) => {
       if (Math.abs(e.translationX) > 50 || Math.abs(e.velocityX) > 500) {
         pick(stepDay(day, e.translationX < 0 ? 1 : -1));
       }
-    });
+    },
+  });
 
-  // The server copies into any week; a past one would gain classes nobody can attend.
   const canCopy = week >= weekStart(now);
   const classes = data?.classes;
   const byDay = new Map<string, WeekClass[]>();
@@ -235,6 +233,7 @@ function DayStrip({
 }) {
   const colors = useColors();
   const reduceMotion = useReducedMotion();
+  const tileHeight = TILE_HEIGHT * useFontScale();
   const [width, setWidth] = useState(0);
   const cell = (width - DAY_GAP * 4) / 5;
   const selected = WEEKDAYS.findIndex((_, i) => addDays(week, i) === day);
@@ -285,19 +284,21 @@ function DayStrip({
               onPress={() => onPick(date)}
               style={({ pressed }) => [
                 styles.tile,
+                { minHeight: tileHeight },
+                styles.dayBorder,
+                date === now && { borderColor: colors.primary },
                 pressed && (on ? styles.pressedOn : { backgroundColor: colors.accent }),
               ]}
             >
-              {date === now && <View style={[styles.today, { backgroundColor: ink }]} />}
-              <Animated.Text style={[typography.footnote, styles.semibold, { color: ink }, transition]}>
+              <AnimatedText style={[typography.footnote, styles.semibold, { color: ink }, transition]}>
                 {short}
-              </Animated.Text>
-              <Animated.Text style={[styles.date, { color: ink }, transition]}>
+              </AnimatedText>
+              <AnimatedText style={[styles.date, { color: ink }, transition]}>
                 {Number(date.slice(8))}
-              </Animated.Text>
-              <Animated.Text style={[styles.meta, { color: on ? ink : colors.textMuted }, transition]}>
+              </AnimatedText>
+              <AnimatedText style={[styles.meta, { color: on ? ink : colors.textMuted }, transition]}>
                 {!byDay ? " " : count === 0 ? "—" : `${count} μαθ.`}
-              </Animated.Text>
+              </AnimatedText>
             </Pressable>
           );
         })}
@@ -306,7 +307,6 @@ function DayStrip({
   );
 }
 
-/** The cards' outline while the week is on its way, so nothing jumps when it comes. */
 function Placeholders() {
   const colors = useColors();
   return (
@@ -349,8 +349,6 @@ function ClassCard({ c, phase }: { c: WeekClass; phase: ClassPhase }) {
     <Pressable
       accessibilityRole="button"
       onPress={() => {
-        // The class screen draws from this card at once; its own fetch adds the note. A key
-        // of its own, not the class's address, so the class form never opens from it.
         seed(`class:${c.id}`, { ...c, notes: null });
         router.push({ pathname: "/schedule/[id]", params: { id: c.id } });
       }}
@@ -415,21 +413,19 @@ const styles = StyleSheet.create({
   passThrough: { pointerEvents: "none" },
   tile: {
     flex: 1,
-    height: 64,
     alignItems: "center",
     justifyContent: "center",
     gap: 1,
     borderRadius: 14,
     borderCurve: "continuous",
   },
-  thumb: { position: "absolute", top: 0, left: 0, height: 64, borderRadius: 14, borderCurve: "continuous" },
+  thumb: { position: "absolute", top: 0, bottom: 0, left: 0, borderRadius: 14, borderCurve: "continuous" },
   pressedOn: { opacity: 0.85 },
-  today: { position: "absolute", top: 6, width: 4, height: 4, borderRadius: 2 },
+  dayBorder: { borderWidth: 2, borderColor: "transparent" },
   date: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
   meta: { fontSize: 11 },
   semibold: { fontWeight: "600" },
   medium: { fontWeight: "500" },
-  // The card centres its text; the buttons still take the card's full width.
   stretch: { alignSelf: "stretch" },
   empty: {
     alignItems: "center",

@@ -1,6 +1,6 @@
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Avatar } from "@/components/avatar";
 import { Badge } from "@/components/badge";
@@ -10,6 +10,7 @@ import { LoadingView } from "@/components/loading-view";
 import { Divider, LinkRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { seed, useAdminData } from "@/lib/admin";
 import type { AdminMembers, ListedMember } from "@/lib/contract";
@@ -22,15 +23,14 @@ import { spacing, typography, useColors } from "@/lib/theme";
 type Line = { text: string; owes: boolean };
 type Filter = "all" | "quiet" | "inactive" | "admins";
 
-/** Each chip: who it holds, the line under the list, and its own second line per member, if any. */
+/** Each chip: who it holds, and its own second line per member, if any. */
 const FILTERS: Record<
   Filter,
-  { label: string; hint?: string; test: (m: ListedMember) => boolean; line?: (m: ListedMember) => Line }
+  { label: string; test: (m: ListedMember) => boolean; line?: (m: ListedMember) => Line }
 > = {
   all: { label: "Όλα", test: () => true },
   quiet: {
     label: "Χωρίς προπόνηση 7+ ημέρες",
-    hint: "Έχουν κάλυψη αλλά δεν έχουν έρθει εδώ και μια εβδομάδα, ούτε έχουν κλείσει θέση.",
     test: (m) => m.quiet,
     line: (m) => ({
       text: m.last_visit ? `Τελευταία προπόνηση ${shortDate(m.last_visit)}` : "Καμία προπόνηση ακόμα",
@@ -39,12 +39,10 @@ const FILTERS: Record<
   },
   inactive: {
     label: "Ανενεργά",
-    hint: "Δεν συνδέονται και δεν κλείνουν θέση. Το ιστορικό τους μένει.",
     test: (m) => m.status === "inactive",
   },
   admins: {
     label: "Διαχειριστές",
-    hint: "Βλέπουν αυτή τη διαχείριση στην εφαρμογή.",
     test: (m) => m.role === "admin",
   },
 };
@@ -91,16 +89,11 @@ export default function MembersScreen() {
         autoCapitalize="none"
         clearButtonMode="while-editing"
       />
-      <View style={styles.block}>
-        <FilterChips
-          options={(Object.keys(FILTERS) as Filter[]).map((key) => ({ key, label: FILTERS[key].label }))}
-          value={filter}
-          onChange={setFilter}
-        />
-        {chip.hint && (
-          <Text style={[typography.footnote, styles.hint, { color: colors.textMuted }]}>{chip.hint}</Text>
-        )}
-      </View>
+      <FilterChips
+        options={(Object.keys(FILTERS) as Filter[]).map((key) => ({ key, label: FILTERS[key].label }))}
+        value={filter}
+        onChange={setFilter}
+      />
 
       {!shown ? (
         <LoadingView error={error} onRetry={() => void refresh()} />
@@ -164,8 +157,6 @@ function MemberRow({ m, self, line: given }: { m: ListedMember; self: boolean; l
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.lg },
   lines: { flex: 1, gap: 2 },
-  block: { gap: spacing.sm },
-  hint: { paddingHorizontal: spacing.lg, lineHeight: 18 },
   empty: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   semibold: { fontWeight: "600" },
 });

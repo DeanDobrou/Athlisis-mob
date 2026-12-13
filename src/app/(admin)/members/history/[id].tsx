@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { LoadingView } from "@/components/loading-view";
 import { MembershipRow } from "@/components/membership-row";
 import { Divider } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import { useAdminData } from "@/lib/admin";
 import type { AdminMembership, MemberCard } from "@/lib/contract";
 import { spacing, typography, useColors } from "@/lib/theme";

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { showActionSheet } from "@/components/action-sheet";
@@ -13,6 +13,7 @@ import { PlanPicker } from "@/components/plan-picker";
 import { Divider, LinkRow, ValueRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { Segmented } from "@/components/segmented";
+import { Text } from "@/components/text";
 import { TextLink } from "@/components/text-link";
 import { showToast } from "@/components/toast";
 import { useAction, useGoBack } from "@/lib/action";
@@ -69,7 +70,7 @@ function Sheet({
   const goBack = useGoBack();
   const me = useSchedule().profile;
   const { pending, error, run } = useAction();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   // A refusal shows above the card, out of sight from the rows below it.
   useEffect(() => {
     if (error) scroll.current?.scrollTo({ y: 0 });

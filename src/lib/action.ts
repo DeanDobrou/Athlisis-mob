@@ -2,6 +2,7 @@ import { router, useNavigation } from "expo-router";
 import { useState } from "react";
 
 import { ApiError, errorMessage } from "@/lib/api";
+import { haptics } from "@/lib/haptics";
 
 /**
  * A screen's requests, one at a time: `pending` while one runs, then its error
@@ -24,6 +25,7 @@ export function useAction<F extends string = never>(fields: readonly F[] = []) {
     try {
       await action();
     } catch (e) {
+      haptics.error();
       setFailure({ message: errorMessage(e), field: e instanceof ApiError ? e.field : null });
     }
     setPending(false);

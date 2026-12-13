@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 
 import { showActionSheet } from "@/components/action-sheet";
@@ -15,6 +15,7 @@ import { Pill } from "@/components/pill";
 import { Divider, LinkRow, ValueRow } from "@/components/rows";
 import { Section } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
+import { Text } from "@/components/text";
 import { showToast, showWaitingToast } from "@/components/toast";
 import { useGoBack } from "@/lib/action";
 import { peek, useAdminData } from "@/lib/admin";

@@ -1,5 +1,6 @@
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet } from "react-native";
 
+import { Text } from "@/components/text";
 import { spacing, typography, useColors, type Colors } from "@/lib/theme";
 
 /**

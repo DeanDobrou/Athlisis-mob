@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 
 import { Button } from "@/components/button";
 import { AuthForm, FormMessage, ROOM_FOR_RULES } from "@/components/form-screen";
 import { PasswordRules } from "@/components/password-rules";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { useAction } from "@/lib/action";
 import { api } from "@/lib/api";
