@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, {
@@ -17,7 +17,7 @@ import { Divider, LinkRow } from "@/components/rows";
 import { Section, SectionTitle } from "@/components/section";
 import { TabScroll } from "@/components/tab-scroll";
 import { AnimatedText, Text } from "@/components/text";
-import { useAdminData } from "@/lib/admin";
+import { useAdminData, useViewEffect } from "@/lib/admin";
 import { useClock } from "@/lib/clock";
 import type { AdminToday, TodayPay, WeekClass } from "@/lib/contract";
 import { dayMonth, today, weekdayName } from "@/lib/dates";
@@ -30,7 +30,7 @@ export default function TodayScreen() {
   const colors = useColors();
   const router = useRouter();
   const { data, error, refresh } = useAdminData<AdminToday>("/api/admin/today");
-  useFocusEffect(
+  useViewEffect(
     useCallback(() => {
       const timer = setInterval(() => void refresh(), 60_000);
       return () => clearInterval(timer);
