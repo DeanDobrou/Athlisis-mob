@@ -2,17 +2,19 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
 import { ConfirmSheet } from "@/components/confirm-sheet";
-import { Text } from "@/components/text";
+import { AnimatedText, Text } from "@/components/text";
 import { TypeNames } from "@/components/type-names";
 import { useAction, useGoBack } from "@/lib/action";
 import { useClock } from "@/lib/clock";
 import type { MemberClass } from "@/lib/contract";
 import { minutesUntil, shortDate, timeBefore, weekdayName } from "@/lib/dates";
 import { haptics } from "@/lib/haptics";
+import { APPEAR, DISAPPEAR, WITH_SHEET } from "@/lib/motion";
 import { bookClass, cancelClass, checkInClass, useSchedule } from "@/lib/schedule";
 import { radius, spacing, typography, useColors } from "@/lib/theme";
 import {
@@ -26,11 +28,12 @@ export default function ClassSheet() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { classes } = useSchedule();
+  const { classes: live } = useSchedule();
+  const [held, setHeld] = useState<MemberClass[] | null>(null);
+  const classes = held ?? live;
   const { pending, error, setError, notice, setNotice, run } = useAction();
   const goBack = useGoBack();
   const [asking, setAsking] = useState(false);
-  // Check-in, the cancel cutoff and the start are read off this clock below.
   const now = useClock();
 
   const sheet = [styles.sheet, { paddingBottom: insets.bottom + spacing.lg }];
@@ -63,9 +66,19 @@ export default function ClassSheet() {
           : "")
       : null;
 
+  async function holding<T>(change: () => Promise<T>): Promise<T> {
+    setHeld(live);
+    try {
+      return await change();
+    } catch (e) {
+      setHeld(null);
+      throw e;
+    }
+  }
+
   const book = () => {
     void run(async () => {
-      await bookClass(item.id);
+      await holding(() => bookClass(item.id));
       haptics.success();
       goBack();
     });
@@ -74,8 +87,10 @@ export default function ClassSheet() {
   const cancel = (bookingId: string) => {
     haptics.destructive();
     void run(async () => {
-      const owed = await cancelClass(item.id, bookingId);
+      const owed = await holding(() => cancelClass(item.id, bookingId));
       if (owed) {
+        // The sheet stays open to say what is owed, so it shows the class as it is now.
+        setHeld(null);
         setNotice(owed);
         setAsking(false);
       } else {
@@ -84,7 +99,6 @@ export default function ClassSheet() {
     });
   };
 
-  /** The free class that day nearest in time to this full one, if any. */
   const nearestFree = (): MemberClass | undefined => {
     const distance = (c: MemberClass) =>
       Math.abs(minutesUntil(c.day, c.start_time, now) - status.minutes);
@@ -102,7 +116,6 @@ export default function ClassSheet() {
     );
     switch (status.kind) {
       case "checkIn": {
-        // With check-in hidden, its window is only too late to cancel.
         if (!SHOW_CHECK_IN) return tooLate;
         const bookingId = status.booking.id;
         return (
@@ -167,70 +180,98 @@ export default function ClassSheet() {
         );
       }
       default:
-        // Cancelled, over, or already checked in: nothing left to do.
         return null;
     }
   };
 
-  if (booking && asking) {
-    return (
-      <ConfirmSheet
-        icon={{ ios: "calendar.badge.minus", android: "event_busy", web: "event_busy" }}
-        title="Ακύρωση κράτησης"
-        message="Θέλεις σίγουρα να ακυρώσεις τη θέση σου;"
-        detail={`${weekdayName(item.day)} ${shortDate(item.day)} · ${item.start_time} - ${item.end_time}`}
-        confirmLabel="Ναι"
-        cancelLabel="Όχι"
-        onConfirm={() => cancel(booking.id)}
-        onCancel={() => {
-          setError(null);
-          setAsking(false);
-        }}
-        pending={pending}
-        error={error}
-      />
-    );
-  }
+  const booked = !booking
+    ? null
+    : SHOW_CHECK_IN && booking.status === "checked_in"
+      ? "Έκανες check-in."
+      : status.kind === "ended"
+        ? "Είχες κλείσει θέση."
+        : "Έχεις κλείσει θέση.";
+  const act = action();
+  const fades = { entering: APPEAR, exiting: DISAPPEAR, layout: WITH_SHEET } as const;
 
   return (
-    <View style={sheet}>
-      <View style={styles.heading}>
-        <Text style={[typography.title, { color: colors.text }]}>
-          {weekdayName(item.day)} {shortDate(item.day)}
-        </Text>
-        <Text style={muted}>
-          {item.start_time} - {item.end_time}
-        </Text>
-      </View>
-
-      <TypeNames types={item.types} style={[typography.headline, { color: colors.text }]} />
-      {error ? (
-        <Text
-          selectable
-          accessibilityRole="alert"
-          style={[typography.body, { color: colors.destructive }]}
-        >
-          {error}
-        </Text>
+    <LayoutAnimationConfig skipEntering skipExiting>
+      {booking && asking ? (
+        <Animated.View key="asking" entering={APPEAR} exiting={DISAPPEAR}>
+          <ConfirmSheet
+            icon={{ ios: "calendar.badge.minus", android: "event_busy", web: "event_busy" }}
+            title="Ακύρωση κράτησης"
+            message="Θέλεις σίγουρα να ακυρώσεις τη θέση σου;"
+            detail={`${weekdayName(item.day)} ${shortDate(item.day)} · ${item.start_time} - ${item.end_time}`}
+            confirmLabel="Ναι"
+            cancelLabel="Όχι"
+            onConfirm={() => cancel(booking.id)}
+            onCancel={() => {
+              setError(null);
+              setAsking(false);
+            }}
+            pending={pending}
+            error={error}
+          />
+        </Animated.View>
       ) : (
-        <Text style={muted}>{places}</Text>
-      )}
-      {rules && <Text style={[typography.footnote, { color: colors.textMuted }]}>{rules}</Text>}
+        <Animated.View key="details" entering={APPEAR} exiting={DISAPPEAR} style={sheet}>
+          <LayoutAnimationConfig skipEntering>
+            <View style={styles.heading}>
+              <Text style={[typography.title, { color: colors.text }]}>
+                {weekdayName(item.day)} {shortDate(item.day)}
+              </Text>
+              <Text style={muted}>
+                {item.start_time} - {item.end_time}
+              </Text>
+            </View>
 
-      {booking && (
-        <Text style={[typography.headline, { color: colors.primary }]}>
-          ✓{" "}
-          {SHOW_CHECK_IN && booking.status === "checked_in"
-            ? "Έκανες check-in."
-            : status.kind === "ended"
-              ? "Είχες κλείσει θέση."
-              : "Έχεις κλείσει θέση."}
-        </Text>
-      )}
-      {notice && <Text style={muted}>{notice}</Text>}
+            <TypeNames types={item.types} style={[typography.headline, { color: colors.text }]} />
+            {error ? (
+              <AnimatedText
+                key="error"
+                selectable
+                accessibilityRole="alert"
+                {...fades}
+                style={[typography.body, { color: colors.destructive }]}
+              >
+                {error}
+              </AnimatedText>
+            ) : (
+              <AnimatedText key="places" {...fades} style={muted}>
+                {places}
+              </AnimatedText>
+            )}
+            {rules && (
+              <AnimatedText {...fades} style={[typography.footnote, { color: colors.textMuted }]}>
+                {rules}
+              </AnimatedText>
+            )}
 
-      {action()}
-    </View>
+            {booked && (
+              <AnimatedText
+                key={booked}
+                {...fades}
+                style={[typography.headline, { color: colors.primary }]}
+              >
+                ✓ {booked}
+              </AnimatedText>
+            )}
+            {notice && (
+              <AnimatedText {...fades} style={muted}>
+                {notice}
+              </AnimatedText>
+            )}
+
+            {act && (
+              <Animated.View key={status.kind} {...fades}>
+                {act}
+              </Animated.View>
+            )}
+          </LayoutAnimationConfig>
+        </Animated.View>
+      )}
+    </LayoutAnimationConfig>
   );
 }
 

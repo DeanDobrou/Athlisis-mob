@@ -1,10 +1,12 @@
 import { SymbolView } from "expo-symbols";
 import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/button";
-import { Text } from "@/components/text";
+import { AnimatedText, Text } from "@/components/text";
+import { APPEAR, DISAPPEAR, WITH_SHEET } from "@/lib/motion";
 import { spacing, typography, useColors } from "@/lib/theme";
 
 /** A sheet asking to confirm a destructive step: icon, title, message and two choices. */
@@ -49,18 +51,20 @@ export function ConfirmSheet({
         </Text>
       )}
       {error && (
-        <Text
+        <AnimatedText
           selectable
           accessibilityRole="alert"
+          entering={APPEAR}
+          exiting={DISAPPEAR}
           style={[typography.body, styles.center, { color: colors.destructive }]}
         >
           {error}
-        </Text>
+        </AnimatedText>
       )}
-      <View style={styles.actions}>
+      <Animated.View layout={WITH_SHEET} style={styles.actions}>
         <Button label={confirmLabel} tone="danger" onPress={onConfirm} pending={pending} />
         <Button label={cancelLabel} tone="plain" onPress={onCancel} disabled={pending} />
-      </View>
+      </Animated.View>
     </View>
   );
 }
