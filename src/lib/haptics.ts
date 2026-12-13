@@ -15,7 +15,7 @@ function since(level: number, preset: Haptics.AndroidHaptics) {
  * for the preset, play `fallback`; on Android that runs the vibration motor.
  */
 function play(preset: Haptics.AndroidHaptics | null, fallback: () => Promise<void>) {
-  void (preset ? Haptics.performAndroidHapticsAsync(preset) : fallback());
+  void (preset ? Haptics.performAndroidHapticsAsync(preset) : fallback()).catch(() => {});
 }
 
 /**
