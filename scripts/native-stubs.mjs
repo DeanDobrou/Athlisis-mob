@@ -4,8 +4,16 @@
 import { registerHooks } from "node:module";
 
 const STUBS = {
-  react: "export const useSyncExternalStore = (subscribe, getSnapshot) => getSnapshot();",
-  "react-native": "export const Platform = { OS: 'web' };",
+  react: [
+    "export const useSyncExternalStore = (subscribe, getSnapshot) => getSnapshot();",
+    "export const useEffect = () => {};",
+    "export const useState = (initial) => [initial, () => {}];",
+  ].join("\n"),
+  "react-native": [
+    "export const Platform = { OS: 'web' };",
+    "export const AppState = { addEventListener: () => ({ remove() {} }) };",
+  ].join("\n"),
+  "expo-application": "export const nativeApplicationVersion = null;",
   "expo-file-system": "export class File {}\nexport const Paths = {};",
   "expo-secure-store": [
     "export const getItemAsync = async () => null;",
