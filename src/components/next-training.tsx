@@ -92,7 +92,7 @@ export function NextTraining({
             {minutes > 0 ? `ΞΕΚΙΝΑ ΣΕ ${minutes} ${minutes === 1 ? "ΛΕΠΤΟ" : "ΛΕΠΤΑ"}` : "ΞΕΚΙΝΗΣΕ"}
           </Text>
           <Text style={[styles.title, onInk]}>{title}</Text>
-          <TypeNames types={item.types} style={[typography.footnote, styles.soft, onInk]} />
+          <TypeNames types={item.types} ink="onPrimary" style={[typography.footnote, styles.soft]} />
         </View>
         <Pressable
           accessibilityRole="button"
@@ -142,7 +142,7 @@ export function NextTraining({
       <View style={styles.body}>
         <Text style={[styles.eyebrow, { color: colors.textMuted }]}>ΕΠΟΜΕΝΗ ΠΡΟΠΟΝΗΣΗ</Text>
         <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-        <TypeNames types={item.types} style={[typography.footnote, { color: colors.textMuted }]} />
+        <TypeNames types={item.types} ink="textMuted" style={typography.footnote} />
         {note && <Text style={[typography.footnote, { color: colors.textMuted }]}>{note}</Text>}
       </View>
       <SymbolView

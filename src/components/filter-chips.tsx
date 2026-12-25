@@ -39,7 +39,7 @@ export function FilterChips<K extends string>({
 
 /**
  * One pill, filled when `on`. `before` sits ahead of the label (a class type's
- * colour dot) and a `count` follows it, a little lighter. As a `checkbox` it
+ * icon) and a `count` follows it, a little lighter. As a `checkbox` it
  * reads as ticked or not, otherwise as a button that is selected or not.
  */
 export function Chip({

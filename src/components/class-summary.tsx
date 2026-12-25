@@ -31,7 +31,7 @@ export function ClassSummary({ c, phase }: { c: WeekClass; phase: ClassPhase }) 
         </Text>
         <PhaseBadge phase={phase} />
       </View>
-      <TypeNames types={c.types} style={[typography.footnote, { color: colors.textMuted }]} />
+      <TypeNames types={c.types} ink="textMuted" style={typography.footnote} />
     </View>
   );
 }

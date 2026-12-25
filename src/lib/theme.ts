@@ -80,6 +80,13 @@ export function groupedScreenOptions(colors: Colors) {
   };
 }
 
+/**
+ * For a tab's first screen that opens a sheet. Android does not repaint a header while a sheet covers
+ * it, so a theme change then left it in the old colour; see-through, it shows the tab's background.
+ */
+export const headerUnderSheet =
+  process.env.EXPO_OS === "android" ? { headerStyle: { backgroundColor: "transparent" } } : {};
+
 export const modalOptions = {
   presentation: "modal",
   animation: process.env.EXPO_OS === "android" ? "slide_from_bottom" : "default",
@@ -100,6 +107,19 @@ export function sheetOptions(colors: Colors) {
 
 export function useColors(): Colors {
   return useIsDark() ? dark : light;
+}
+
+/**
+ * A class type's colour, or transparent when it has none. The gym picks it on a light page, so on a
+ * dark background it gets 20% white, or it sinks in. `onPrimary` (a booked class, a chosen chip) is
+ * the opposite of the page: dark in light mode, light in dark mode.
+ */
+export function useTypeColor(hex: string | null, onPrimary: boolean): string {
+  const isDark = useIsDark();
+  if (!hex) return "transparent";
+  if (isDark === onPrimary) return hex;
+  const lighter = [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.8 + 51));
+  return `rgb(${lighter.join(", ")})`;
 }
 
 export function currentColors(): Colors {
