@@ -5,8 +5,8 @@
  * left out.
  */
 
-/** lib/class-sessions.ts SessionType. */
-export type ClassType = { id: string; name: string; color_hex: string | null };
+/** lib/class-sessions.ts SessionType. `icon` is missing from a schedule stored before the server sent it. */
+export type ClassType = { id: string; name: string; color_hex: string | null; icon?: string | null };
 
 /** A booking that holds a place: lib/bookings.ts HOLDS_A_PLACE. */
 export type Booking = { id: string; status: "booked" | "checked_in" | "no_show" };

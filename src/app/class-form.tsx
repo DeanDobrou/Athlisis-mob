@@ -11,7 +11,7 @@ import { Section, SectionTitle } from "@/components/section";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { showToast } from "@/components/toast";
-import { Dot } from "@/components/type-names";
+import { TypeIcon } from "@/components/type-names";
 import { useAction, useGoBack } from "@/lib/action";
 import { useAdminData } from "@/lib/admin";
 import { api } from "@/lib/api";
@@ -179,7 +179,7 @@ function ClassForm({
                 label={t.name}
                 on={on}
                 checkbox
-                before={<Dot color={t.color_hex} />}
+                before={<TypeIcon type={t} onPrimary={on} />}
                 onPress={() =>
                   setTypeIds((ids) => (on ? ids.filter((x) => x !== t.id) : [...ids, t.id]))
                 }

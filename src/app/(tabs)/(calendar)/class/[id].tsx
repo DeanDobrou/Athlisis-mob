@@ -226,7 +226,7 @@ export default function ClassSheet() {
               </Text>
             </View>
 
-            <TypeNames types={item.types} style={[typography.headline, { color: colors.text }]} />
+            <TypeNames types={item.types} ink="text" style={typography.headline} />
             {error ? (
               <AnimatedText
                 key="error"

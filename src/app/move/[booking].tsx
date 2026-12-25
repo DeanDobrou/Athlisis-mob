@@ -75,7 +75,7 @@ export default function MoveScreen() {
                   <Text style={[typography.headline, styles.tabular, { color: colors.text }]}>
                     {label(c)}
                   </Text>
-                  <TypeNames types={c.types} style={[typography.footnote, { color: colors.textMuted }]} />
+                  <TypeNames types={c.types} ink="textMuted" style={typography.footnote} />
                 </View>
                 <Text
                   style={[

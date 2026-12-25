@@ -174,7 +174,7 @@ export default function ClassScreen() {
         <Text style={[typography.subhead, { color: colors.textMuted }]}>
           {weekdayName(c.day)} {dayMonth(c.day)}
         </Text>
-        <TypeNames types={c.types} style={[typography.subhead, { color: colors.text }]} />
+        <TypeNames types={c.types} ink="text" style={typography.subhead} />
         {c.notes && (
           <Text selectable style={[typography.subhead, styles.note, { color: colors.textMuted }]}>
             Σημείωση: {c.notes}

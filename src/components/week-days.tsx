@@ -521,7 +521,7 @@ function ClassRow({
   const colors = useColors();
   const reduceMotion = useReducedMotion();
   const past = look === "gone" || look === "attended" || look === "cancelled";
-  const ink = look === "booked" ? colors.onPrimary : past ? colors.textMuted : colors.text;
+  const ink = look === "booked" ? "onPrimary" : past ? "textMuted" : "text";
   const names = item.types.map((t) => t.name).join(" και ") || "Μάθημα";
 
   return (
@@ -549,9 +549,9 @@ function ClassRow({
           },
         ]}
       >
-        <Text style={[styles.time, { color: ink }]}>{item.start_time}</Text>
+        <Text style={[styles.time, { color: colors[ink] }]}>{item.start_time}</Text>
         <View style={styles.names}>
-          <TypeNames types={item.types} stacked style={[styles.name, { color: ink }]} />
+          <TypeNames types={item.types} stacked ink={ink} style={styles.name} />
         </View>
         <LayoutAnimationConfig skipEntering>
           <Capsule key={look} look={look} left={left} text={text} narrow={narrow} />
